@@ -25,6 +25,8 @@ function appetite(f: Frame, civ: Civ, target: Civ, landHungry: boolean): number 
   const stance = civ.policy.stances[target.id]
   let want = 0.2 + 1.4 * p.aggression + (landHungry ? 0.6 * p.expansionism : 0) - relation(civ, target.id).opinion / 120
   want += Math.min(0.8, (ratio - 1) * 0.4)
+  // dear wars cool the blood
+  want -= 0.4 * (world.config.rules.warCost - 1)
   if (target.culture !== civ.culture) want += 0.3 * p.xenophobia
   if (target.stability < 0.35) want += 0.4
   if (warsOf(world, target.id).length > 0) want += 0.35

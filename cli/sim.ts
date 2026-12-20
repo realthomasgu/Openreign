@@ -5,6 +5,7 @@ import { step } from '../src/engine/step.ts'
 import { eraOf } from '../src/engine/techs.ts'
 import type { Civ, World } from '../src/engine/types.ts'
 import { generateWorld } from '../src/worldgen/index.ts'
+import { rulePresets } from '../src/worldgen/presets.ts'
 
 const { values } = parseArgs({
   options: {
@@ -16,6 +17,7 @@ const { values } = parseArgs({
     era: { type: 'string', default: '0' },
     events: { type: 'string', default: '0' },
     trace: { type: 'string', default: '0' },
+    preset: { type: 'string', default: 'balanced' },
   },
 })
 
@@ -52,6 +54,10 @@ function trace(world: World) {
   )
 }
 
+const found = rulePresets.find((p) => p.id === values.preset)
+if (!found) throw new Error(`presets: ${rulePresets.map((p) => p.id).join(', ')}`)
+const preset = found
+
 function run(seed: string) {
   const years = Number(values.years)
   const world = generateWorld({
@@ -59,7 +65,7 @@ function run(seed: string) {
     seed,
     civs: Number(values.civs),
     provinces: Number(values.provinces),
-    rules: { ...defaultRules, startEra: Number(values.era), endYear: years },
+    rules: { ...defaultRules, startEra: Number(values.era), endYear: years, ...preset.patch },
   })
   const history = startHistory(world)
   const founders = world.civs.length
