@@ -1,5 +1,6 @@
 import type { Briefing } from '../ai/briefing.ts'
 import type { WorldConfig } from '../engine/config.ts'
+import type { Reign, Snapshot } from '../engine/history.ts'
 import type { Decision, Event, World } from '../engine/types.ts'
 import type { Entry } from '../store/replay.ts'
 
@@ -36,6 +37,8 @@ export type Report =
       events: Event[]
       trend: number[][]
       entries: Entry[]
+      snapshots: Snapshot[]
+      reigns: Reign[]
       held: boolean
       done: boolean
       // caught up on a saved run, too much at once for toasts

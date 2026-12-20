@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import { makeScheduler } from '../ai/scheduler.ts'
 import { type WorldConfig, engineVersion } from '../engine/config.ts'
+import type { Reign, Snapshot } from '../engine/history.ts'
 import type { Event, World } from '../engine/types.ts'
 import type { MapMode } from '../render/modes.ts'
 import type { Command, Report, Script } from '../worker/protocol.ts'
@@ -28,6 +29,9 @@ type Sim = {
   trend: number[][]
   // decisions and changes of ruler, appended in place
   log: Entry[]
+  // a snapshot each 10 years and each ruler, appended in place
+  snapshots: Snapshot[]
+  reigns: Reign[]
   // a late council holds the clock
   held: boolean
   rate: number
@@ -47,6 +51,8 @@ export const useSim = create<Sim>(() => ({
   fresh: [],
   trend: [],
   log: [],
+  snapshots: [],
+  reigns: [],
   held: false,
   rate: paces[0].rate,
   paused: false,
@@ -94,6 +100,8 @@ function receive(report: Report) {
   if (!s.world) return
   for (const e of report.events) s.events.push(e)
   for (const e of report.entries) s.log.push(e)
+  for (const shot of report.snapshots) s.snapshots.push(shot)
+  for (const reign of report.reigns) s.reigns.push(reign)
   // fast-forward outruns the reader, so it raises no toasts
   const loud = s.rate > 20 || report.quiet ? [] : report.events.filter((e) => e.weight >= 3)
   const strike = loud.find((e) => e.type === 'nuclear_strike')
@@ -121,6 +129,8 @@ export function startWorld(config: WorldConfig, script?: Script, paused = false)
     fresh: [],
     trend: [],
     log: [],
+    snapshots: [],
+    reigns: [],
     held: false,
     rate,
     paused,

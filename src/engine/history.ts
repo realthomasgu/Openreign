@@ -8,7 +8,12 @@ export type CivRecord = {
   army: number
   treasury: number
   techs: number
+  revenue: number
+  power: number
+  capital: number
 }
+
+export type Reign = { civ: number; name: string; traits: string[]; since: number }
 
 // owners follow map.land order
 export type Snapshot = { tick: number; owners: number[]; civs: CivRecord[] }
@@ -30,12 +35,27 @@ export function snapshot(world: World): Snapshot {
         army: c.stats.army,
         treasury: Math.round(c.treasury),
         techs: c.techs.length,
+        revenue: Math.round(c.stats.revenue),
+        power: Math.round(c.stats.power),
+        capital: c.capital,
       })),
   }
 }
 
 export function startHistory(world: World): History {
   return { events: [], snapshots: [snapshot(world)] }
+}
+
+// latest[civ] is the reign last listed for that civ
+export function noteReigns(reigns: Reign[], latest: Reign[], world: World) {
+  for (const civ of world.civs) {
+    if (!civ.alive) continue
+    const last = latest[civ.id]
+    if (last && last.since === civ.ruler.since && last.name === civ.ruler.name) continue
+    const { name, traits, since } = civ.ruler
+    latest[civ.id] = { civ: civ.id, name, traits, since }
+    reigns.push(latest[civ.id])
+  }
 }
 
 // call after each step

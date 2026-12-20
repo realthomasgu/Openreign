@@ -1,6 +1,7 @@
 import { brief } from '../ai/briefing.ts'
 import { type Memory, remember } from '../ai/memory.ts'
 import { inBrowser } from '../ai/provider.ts'
+import { type Reign, type Snapshot, noteReigns, snapshot, snapshotEvery } from '../engine/history.ts'
 import { step } from '../engine/step.ts'
 import type { Civ, Decision, Event, World } from '../engine/types.ts'
 import type { Entry } from '../store/replay.ts'
@@ -26,6 +27,9 @@ let held = false
 let fresh: Event[] = []
 let entries: Entry[] = []
 let trend: number[][] = []
+let shots: Snapshot[] = []
+let reigns: Reign[] = []
+let latest: Reign[] = []
 let memories: Memory[] = []
 let inbox: Decision[] = []
 // civ -> tick the council was called
@@ -65,12 +69,16 @@ function report(w: World, quiet = false) {
     events: fresh,
     trend,
     entries,
+    snapshots: shots,
+    reigns,
     held,
     done: finished(w),
     quiet,
   })
   fresh = []
   entries = []
+  shots = []
+  reigns = []
   dirty = false
   sent = performance.now()
 }
@@ -150,6 +158,8 @@ function advance(w: World) {
   for (const e of result.events) fresh.push(e)
   if (!replaying) for (const civ of result.councils) call(w, civ)
   if (w.tick % trendEvery === 0) sample(w)
+  if (w.tick % snapshotEvery === 0) shots.push(snapshot(w))
+  noteReigns(reigns, latest, w)
   dirty = true
 }
 
@@ -200,6 +210,10 @@ onmessage = (e: MessageEvent<Command>) => {
   trend = []
   fresh = []
   entries = []
+  shots = [snapshot(world)]
+  reigns = []
+  latest = []
+  noteReigns(reigns, latest, world)
   memories = []
   inbox = []
   pending.clear()

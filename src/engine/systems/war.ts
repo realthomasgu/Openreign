@@ -102,7 +102,7 @@ export function declare(f: Frame, a: number, b: number, cause = 'conquest'): boo
   shift(world, a, b, -30)
   if (cause === 'conquest') A.reputation = clamp(A.reputation - 5, -100, 100)
   B.council.alarm = true
-  emit(f, 'war', 3, [a, b], B.capital, `${A.name} declares war on ${B.name}`, { war: war.id, name: war.name })
+  emit(f, 'war', 3, [a, b], B.capital, `${A.name} declares war on ${B.name}`, { war: war.id, name: war.name, cause })
   rally(f, war, b, war.defenders, a)
   rally(f, war, a, war.attackers, b)
   return true
@@ -220,6 +220,13 @@ export function die(f: Frame, civ: Civ, text: string) {
     war.defenders = war.defenders.filter((c) => c !== civ.id)
     if (war.attackers.length === 0 || war.defenders.length === 0) {
       world.wars = world.wars.filter((w) => w !== war)
+      const side = war.attackers[0] ?? war.defenders[0]
+      emit(f, 'peace', 1, side === undefined ? [civ.id] : [side, civ.id], -1, `The ${war.name} ends with the fall of ${civ.name}`, {
+        war: war.id,
+        name: war.name,
+        score: Math.round(war.score),
+        years: yearOf(world) - yearOf(world, war.start),
+      })
       for (const p of world.provinces) {
         if (p.occupier >= 0 && p.owner >= 0 && !warBetween(world, p.owner, p.occupier)) p.occupier = -1
       }
