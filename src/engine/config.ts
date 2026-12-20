@@ -103,7 +103,7 @@ export const balance = {
   manpower: 0.05,
   lethality: 0.07,
   minArmy: 40,
-  siege: 1600,
+  siege: 400,
   wingCost: 300,
   wingUpkeep: 6,
   oilPremium: 1.3,
@@ -121,7 +121,7 @@ export const balance = {
 
   revolt: 0.03,
   crisisTicks: 12,
-  truceYears: 10,
+  staleWar: 60,
   warWant: 2,
 }
 
