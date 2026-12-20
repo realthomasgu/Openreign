@@ -6,6 +6,5 @@ export default defineConfig({
   plugins: [react(), tailwindcss()],
   test: {
     include: ['tests/**/*.test.ts'],
-    passWithNoTests: true,
   },
 })
