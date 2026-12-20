@@ -57,17 +57,17 @@ function join(a: string, b: string): string {
   return a + b
 }
 
-function tidy(word: string): string | null {
-  if (word.length < 4 || word.length > 9) return null
+function tidy(word: string, least: number): string | null {
+  if (word.length < least || word.length > 9) return null
   if (/(..+)\1/.test(word) || /(.)\1\1/.test(word)) return null
   if (/[aeiouy]{3}/.test(word) || /[^aeiouy]{4}/.test(word)) return null
   return word[0].toUpperCase() + word.slice(1)
 }
 
-function coin(rng: Rng, taken: Set<string>, make: () => string): string {
+function coin(taken: Set<string>, least: number, make: () => string): string {
   let word = ''
   for (let i = 0; i < 30; i++) {
-    const made = tidy(make())
+    const made = tidy(make(), least)
     if (!made) continue
     word = made
     if (!taken.has(word)) break
@@ -77,16 +77,16 @@ function coin(rng: Rng, taken: Set<string>, make: () => string): string {
 }
 
 export function placeName(lang: Language, rng: Rng, taken: Set<string>): string {
-  return coin(rng, taken, () => {
+  return coin(taken, 4, () => {
     const base = stem(lang, rng, 1 + rng.int(2))
     return rng.chance(0.6) ? join(base, rng.pick(lang.placeEndings)) : base + syllable(lang, rng, false, true)
   })
 }
 
 export function realmName(lang: Language, rng: Rng, taken: Set<string>): string {
-  return coin(rng, taken, () => join(stem(lang, rng, 1 + rng.int(2)), rng.pick(lang.realmEndings)))
+  return coin(taken, 5, () => join(stem(lang, rng, 1 + rng.int(2)), rng.pick(lang.realmEndings)))
 }
 
 export function personName(lang: Language, rng: Rng, taken: Set<string>): string {
-  return coin(rng, taken, () => stem(lang, rng, rng.chance(0.25) ? 3 : 2))
+  return coin(taken, 4, () => stem(lang, rng, rng.chance(0.25) ? 3 : 2))
 }
