@@ -1,4 +1,4 @@
-import { createStore, del, get, set, values } from 'idb-keyval'
+import { clear, createStore, del, get, set, values } from 'idb-keyval'
 import type { ReplayFile } from './files.ts'
 
 export type Save = ReplayFile & { id: string; saved: number }
@@ -20,4 +20,8 @@ export function getSave(id: string): Promise<Save | undefined> {
 
 export function deleteSave(id: string): Promise<void> {
   return del(id, worlds)
+}
+
+export function deleteAllSaves(): Promise<void> {
+  return clear(worlds)
 }

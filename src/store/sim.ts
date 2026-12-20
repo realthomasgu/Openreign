@@ -4,10 +4,11 @@ import { type WorldConfig, engineVersion } from '../engine/config.ts'
 import type { Reign, Snapshot } from '../engine/history.ts'
 import type { Event, World } from '../engine/types.ts'
 import type { MapMode } from '../render/modes.ts'
-import type { Command, Report, Script } from '../worker/protocol.ts'
+import type { Command, Report, Rule, Script } from '../worker/protocol.ts'
 import { cadenceFor, nameConnections, providerFor, ruleOf, setBusy, useAi } from './ai.ts'
 import type { ReplayFile } from './files.ts'
 import type { Entry } from './replay.ts'
+import { putSave } from './saves.ts'
 
 // seasons per second
 export const paces = [
@@ -43,6 +44,10 @@ type Sim = {
   toasts: Toast[]
   // a request to move the camera
   sight: Sight | null
+  // the home screen's world: regents only, never autosaved
+  demo: boolean
+  // the worker died
+  failure: string
 }
 
 export const useSim = create<Sim>(() => ({
@@ -62,6 +67,8 @@ export const useSim = create<Sim>(() => ({
   province: -1,
   toasts: [],
   sight: null,
+  demo: false,
+  failure: '',
 }))
 
 let worker: Worker | null = null
@@ -78,8 +85,11 @@ const scheduler = makeScheduler({
   failed: (error) => useAi.setState({ error }),
 })
 
+const demoRule: Rule = { rule: 'regent', live: ['regent'], pacing: 'adaptive', custom: '' }
+
 let rule = ''
 useAi.subscribe((s) => {
+  if (useSim.getState().demo) return
   const next = ruleOf(s)
   const key = JSON.stringify(next)
   if (key === rule) return
@@ -116,13 +126,18 @@ function receive(report: Report) {
   })
 }
 
+type Start = { script?: Script; paused?: boolean; demo?: boolean; rate?: number }
+
 // councilYears 0 picks a cadence to suit the models
-export function startWorld(config: WorldConfig, script?: Script, paused = false) {
+export function startWorld(config: WorldConfig, { script, paused = false, demo = false, rate = paces[0].rate }: Start = {}) {
   worker?.terminate()
   worker = new Worker(new URL('../worker/sim.ts', import.meta.url), { type: 'module' })
   worker.onmessage = (e: MessageEvent<Report>) => receive(e.data)
+  worker.onerror = (e) => {
+    e.preventDefault()
+    useSim.setState({ failure: e.message || 'The simulation stopped without a message.', paused: true })
+  }
   scheduler.clear()
-  const rate = paces[0].rate
   useSim.setState({
     world: null,
     events: [],
@@ -138,13 +153,35 @@ export function startWorld(config: WorldConfig, script?: Script, paused = false)
     civ: -1,
     province: -1,
     toasts: [],
+    demo,
+    failure: '',
   })
-  nameConnections(config.realms.map((r) => r.ai ?? ''))
-  const next = ruleOf(useAi.getState())
+  lastSave = 0
+  let next = demoRule
+  if (!demo) {
+    nameConnections(config.realms.map((r) => r.ai ?? ''))
+    next = ruleOf(useAi.getState())
+  }
   rule = JSON.stringify(next)
-  const councilYears = config.councilYears || cadenceFor(config.realms)
+  const councilYears = config.councilYears || (demo ? 5 : cadenceFor(config.realms))
   send({ type: 'start', config: { ...config, councilYears }, rule: next, script })
   send({ type: 'pace', rate: paused ? 0 : rate })
+}
+
+export function stopWorld() {
+  worker?.terminate()
+  worker = null
+  scheduler.clear()
+  useSim.setState({ world: null, demo: false, done: false, toasts: [] })
+}
+
+// the demo becomes the reader's own world
+export function adoptDemo() {
+  if (!useSim.getState().demo) return
+  useSim.setState({ demo: false })
+  const next = ruleOf(useAi.getState())
+  rule = JSON.stringify(next)
+  send({ type: 'rule', rule: next })
 }
 
 export function setPace(rate: number) {
@@ -187,5 +224,30 @@ export function currentRun(): ReplayFile | null {
 
 // from the end resumes where the run stopped. From the start plays it back at pace.
 export function playRun(file: ReplayFile, from: 'end' | 'start') {
-  startWorld(file.config, { log: file.log, until: file.tick, jump: from === 'end' ? file.tick : 0 }, from === 'end')
+  const script = { log: file.log, until: file.tick, jump: from === 'end' ? file.tick : 0 }
+  startWorld(file.config, { script, paused: from === 'end' })
 }
+
+export const autosaveId = 'autosave'
+let lastSave = 0
+let saving = true
+
+export function stopAutosave() {
+  saving = false
+}
+
+// keeps the reader's world in IndexedDB for Continue
+export async function autosave() {
+  const { demo, failure, world } = useSim.getState()
+  if (!saving || demo || failure || !world || world.tick < 4 || world.tick === lastSave) return
+  const run = currentRun()
+  if (!run) return
+  lastSave = world.tick
+  await putSave({ ...run, id: autosaveId, saved: Date.now() })
+}
+
+setInterval(() => autosave().catch(() => {}), 20000)
+addEventListener('pagehide', () => autosave().catch(() => {}))
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') autosave().catch(() => {})
+})
