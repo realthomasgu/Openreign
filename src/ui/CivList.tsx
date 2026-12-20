@@ -17,16 +17,19 @@ function Spark({ line }: { line: number[] }) {
   )
 }
 
-export function CivList() {
+// open shows the list over the map on a phone
+export function CivList({ open = false, onPick }: { open?: boolean; onPick?: () => void }) {
   const world = useSim((s) => s.world)
   const trend = useSim((s) => s.trend)
   const chosen = useSim((s) => s.civ)
-  if (!world) return <aside className="w-64 shrink-0 border-r border-ink/40" />
+  if (!world) return <aside className="hidden w-64 shrink-0 border-r border-ink/40 md:block" />
   const alive = world.civs.filter((c) => c.alive).sort((a, b) => b.stats.power - a.stats.power)
   const fallen = world.civs.length - alive.length
 
   return (
-    <aside className="flex w-64 shrink-0 flex-col border-r border-ink/40 text-xs">
+    <aside
+      className={`${open ? 'absolute inset-y-0 left-0 z-20 flex bg-paper' : 'hidden'} w-64 max-w-[85%] shrink-0 flex-col border-r border-ink/40 text-xs md:static md:flex`}
+    >
       <div className="flex justify-between border-b border-ink/30 px-2 py-1 text-[10px] tracking-wider text-ink/60 uppercase">
         <span>Realms by power</span>
         <span>Prov.</span>
@@ -39,6 +42,7 @@ export function CivList() {
               onClick={() => {
                 select(civ.id)
                 lookAt({ kind: 'civ', id: civ.id })
+                onPick?.()
               }}
               className={`flex w-full items-center gap-2 border-b border-ink/10 px-2 py-1 text-left hover:bg-ink/5 ${
                 chosen === civ.id ? 'bg-ink/10' : ''

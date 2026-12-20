@@ -4,7 +4,7 @@ import { fileName, packScenario, readFile, scenarioOf } from '../store/files.ts'
 import { startWorld } from '../store/sim.ts'
 import { generateWorld } from '../worldgen/index.ts'
 import { rulePresets, worldPresets } from '../worldgen/presets.ts'
-import { Settings } from './AiPanel.tsx'
+import { AiSettings } from './AiPanel.tsx'
 import { download } from './download.ts'
 import { Choice, Slider, caption, field } from './parts.tsx'
 import { Preview } from './Preview.tsx'
@@ -211,7 +211,8 @@ function AiStep({ config, advanced, set }: { config: WorldConfig; advanced: bool
   const own = config.realms.slice(0, config.civs).filter((r) => r.ai).length
   return (
     <>
-      <Settings inline />
+      <p className="font-serif text-sm">Who rules the realms</p>
+      <AiSettings inline />
       {own > 0 && (
         <p className="mt-2 text-ink/70">
           {own === 1 ? 'One realm has' : `${own} realms have`} a ruler of its own, set under Realms.
@@ -287,6 +288,7 @@ export function Wizard({ start, onClose }: { start: WorldConfig; onClose: (start
     if (!file) return
     try {
       const read = await readFile(file)
+      if (read.kind === 'bundle') throw new Error('This file holds saved worlds. Import it from the Worlds menu.')
       setConfig(read.config)
       setOpen(-1)
       setNote(
@@ -309,15 +311,15 @@ export function Wizard({ start, onClose }: { start: WorldConfig; onClose: (start
   return (
     <div className="flex h-full flex-col">
       <header className="flex h-10 shrink-0 items-center gap-4 border-b border-ink/40 px-3 text-xs">
-        <h1 className="font-serif text-lg tracking-wide">Openreign</h1>
-        <span className="font-serif text-lg text-ink/60">New world</span>
+        <h1 className="hidden font-serif text-lg tracking-wide sm:block">Openreign</h1>
+        <span className="hidden font-serif text-lg text-ink/60 md:block">New world</span>
         <nav className="flex border border-ink/40">
           {steps.map((s, i) => (
             <button
               key={s}
               type="button"
               onClick={() => setStep(s)}
-              className={`border-l border-ink/30 px-3 py-1 first:border-l-0 ${
+              className={`border-l border-ink/30 px-2 py-1 sm:px-3 first:border-l-0 ${
                 s === step ? 'bg-ink text-paper' : 'hover:bg-ink/10'
               }`}
             >
@@ -330,8 +332,8 @@ export function Wizard({ start, onClose }: { start: WorldConfig; onClose: (start
           Advanced
         </label>
       </header>
-      <div className="flex min-h-0 flex-1">
-        <aside className="flex w-[25rem] shrink-0 flex-col border-r border-ink/40 text-xs">
+      <div className="flex min-h-0 flex-1 flex-col md:flex-row">
+        <aside className="order-2 flex min-h-0 flex-1 flex-col border-t border-ink/40 text-xs md:order-1 md:w-[25rem] md:flex-none md:shrink-0 md:border-t-0 md:border-r">
           <div className="min-h-0 flex-1 overflow-y-auto p-3">
             {step === 'World' && <WorldStep config={config} advanced={advanced} set={set} />}
             {step === 'Realms' && (
@@ -388,7 +390,7 @@ export function Wizard({ start, onClose }: { start: WorldConfig; onClose: (start
             </div>
           </footer>
         </aside>
-        <main className="relative min-w-0 flex-1">
+        <main className="relative order-1 h-44 min-w-0 shrink-0 md:order-2 md:h-auto md:flex-1">
           <Preview
             world={preview}
             civ={step === 'Realms' ? open : -1}

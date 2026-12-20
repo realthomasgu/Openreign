@@ -15,7 +15,7 @@ export function Ticker() {
   const [hidden, setHidden] = useState<string[]>([])
   const [minor, setMinor] = useState(false)
   const [mine, setMine] = useState(false)
-  if (!world) return <section className="h-36 shrink-0 border-t border-ink/40" />
+  if (!world) return <section className="h-28 shrink-0 border-t border-ink/40 md:h-36" />
 
   const { events } = useSim.getState()
   const rows: Event[] = []
@@ -34,8 +34,8 @@ export function Ticker() {
   }
 
   return (
-    <section className="flex h-36 shrink-0 flex-col border-t border-ink/40 text-xs">
-      <div className="flex items-center gap-1 border-b border-ink/30 px-2 py-1 text-[11px]">
+    <section className="flex h-28 shrink-0 flex-col border-t border-ink/40 text-xs md:h-36">
+      <div className="flex items-center gap-1 overflow-x-auto border-b border-ink/30 px-2 py-1 text-[11px] whitespace-nowrap">
         <span className="mr-1 text-[10px] tracking-wider text-ink/60 uppercase">Events</span>
         {names.map((name) => (
           <button

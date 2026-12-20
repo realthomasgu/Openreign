@@ -135,22 +135,22 @@ export function History({ onClose }: { onClose: () => void }) {
   return (
     <div className="flex h-full flex-col">
       <header className="flex h-10 shrink-0 items-center gap-4 border-b border-ink/40 px-3 text-xs">
-        <h1 className="font-serif text-lg tracking-wide">Openreign</h1>
-        <span className="font-serif text-lg leading-none tabular-nums">History to year {yearOf(world)}</span>
-        <span className="text-ink/60">
+        <h1 className="hidden font-serif text-lg tracking-wide sm:block">Openreign</h1>
+        <span className="font-serif text-lg leading-none whitespace-nowrap tabular-nums">History to year {yearOf(world)}</span>
+        <span className="hidden text-ink/60 md:inline">
           {shots.length} records · {events.length.toLocaleString('en')} events · {wars.length} wars
         </span>
         <button
           type="button"
           onClick={onClose}
           title="Esc"
-          className="ml-auto border border-ink/40 px-2 py-1 hover:bg-ink hover:text-paper"
+          className="ml-auto border border-ink/40 px-2 py-1 whitespace-nowrap hover:bg-ink hover:text-paper"
         >
-          Back to the world
+          Back<span className="hidden sm:inline"> to the world</span>
         </button>
       </header>
-      <div className="flex min-h-0 flex-1">
-        <div className="flex min-w-0 flex-1 flex-col">
+      <div className="flex min-h-0 flex-1 flex-col md:flex-row">
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col">
           <div className="relative min-h-0 flex-1">
             <HistoryMap world={past} civ={civ} focus={focus} onPick={(id) => id >= 0 && props.openCiv(id)} />
             <div className="pointer-events-none absolute top-2 left-2 border border-ink/40 bg-paper/90 px-2 py-1">
@@ -184,12 +184,12 @@ export function History({ onClose }: { onClose: () => void }) {
                 className="block w-full"
               />
             </div>
-            <span className="w-24 text-right text-ink/60 tabular-nums">
+            <span className="hidden w-24 text-right text-ink/60 tabular-nums sm:block">
               {yearOf(world, shots[0].tick)} to {yearOf(world)}
             </span>
           </div>
         </div>
-        <aside className="flex w-[440px] shrink-0 flex-col border-l border-ink/40 text-xs">
+        <aside className="flex h-[50%] shrink-0 flex-col border-t border-ink/40 text-xs md:h-auto md:w-[440px] md:border-t-0 md:border-l">
           <nav className="flex border-b border-ink/40">
             {(Object.keys(tabs) as Tab[]).map((t) => (
               <button

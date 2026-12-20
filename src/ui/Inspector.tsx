@@ -104,9 +104,16 @@ export function Inspector() {
   const [tab, setTab] = useState<Tab>('Overview')
   const civ = world?.civs[civId]
   const Body = tabs[tab]
+  const picked = civId >= 0 || province >= 0
 
+  // a sheet over the map on a phone, only while something is picked
   return (
-    <aside className="flex w-80 shrink-0 flex-col border-l border-ink/40 text-xs">
+    <aside
+      className={`${picked ? 'flex' : 'hidden'} absolute inset-x-0 bottom-0 z-30 h-[55%] flex-col border-t border-ink/40 bg-paper text-xs md:static md:flex md:h-auto md:w-80 md:shrink-0 md:border-t-0 md:border-l`}
+    >
+      <button type="button" onClick={() => select(-1)} className="border-b border-ink/30 py-1 text-ink/60 md:hidden">
+        Close
+      </button>
       {world && civ ? (
         <>
           <CivHeader world={world} civ={civ} />

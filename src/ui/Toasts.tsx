@@ -30,7 +30,7 @@ function Notice({ toast }: { toast: Toast }) {
 export function Toasts() {
   const toasts = useSim((s) => s.toasts)
   return (
-    <div className="absolute top-2 right-2 z-10 flex w-80 max-w-[90%] flex-col gap-1">
+    <div className="absolute top-11 right-2 z-10 flex w-80 max-w-[90%] flex-col gap-1 md:top-2">
       {toasts.map((t) => (
         <Notice key={t.id} toast={t} />
       ))}
