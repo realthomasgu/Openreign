@@ -1,27 +1,9 @@
 import { useState } from 'react'
-import type { Event, EventType } from '../engine/types.ts'
+import type { Event } from '../engine/types.ts'
 import { lookAt, select, useSim } from '../store/sim.ts'
+import { groupOf, groupNames as names } from './events.ts'
 import { yearOf } from './format.ts'
 
-const groups: Record<string, EventType[]> = {
-  War: [
-    'war',
-    'peace',
-    'battle',
-    'siege',
-    'conquest',
-    'fall',
-    'air',
-    'nuclear_test',
-    'nuclear_strike',
-    'nuclear_winter',
-  ],
-  Diplomacy: ['treaty', 'betrayal', 'tribute', 'gift'],
-  Realm: ['revolt', 'secession', 'collapse', 'civil_war', 'ruler', 'coup', 'reform', 'capital', 'colony', 'dropped'],
-  World: ['plague', 'drought', 'flood', 'earthquake', 'golden_age', 'prophet', 'discovery', 'tech', 'era'],
-}
-const names = Object.keys(groups)
-const groupOf = new Map(names.flatMap((name) => groups[name].map((type) => [type, name] as const)))
 const shown = 80
 
 const chip = 'border border-ink/30 px-1.5 hover:bg-ink/10'

@@ -5,6 +5,7 @@ import { finishOpenRouterSignIn } from '../ai/providers/openrouterAuth.ts'
 import { initAi } from '../store/ai.ts'
 import { paces, setMode, setPace, startWorld, togglePause, useSim } from '../store/sim.ts'
 import { CivList } from './CivList.tsx'
+import { History } from './History.tsx'
 import { Inspector } from './Inspector.tsx'
 import { MapCanvas } from './MapCanvas.tsx'
 import { Ticker } from './Ticker.tsx'
@@ -33,7 +34,7 @@ function configFromUrl(): WorldConfig {
   }
 }
 
-function onKey(e: KeyboardEvent) {
+function onKey(e: KeyboardEvent, openHistory: () => void) {
   const typing = e.target instanceof HTMLElement && e.target.closest('input, textarea, select')
   if (typing || e.metaKey || e.ctrlKey || e.altKey) return
   const { rate } = useSim.getState()
@@ -42,13 +43,15 @@ function onKey(e: KeyboardEvent) {
   else if (e.key === '+' || e.key === '=') setPace(paces[Math.min(paces.length - 1, at + 1)].rate)
   else if (e.key === '-') setPace(paces[Math.max(0, at - 1)].rate)
   else if (mapModes[Number(e.key) - 1]) setMode(mapModes[Number(e.key) - 1].id)
+  else if (e.key === 'h' || e.key === 'H') openHistory()
   else return
   e.preventDefault()
 }
 
 export default function App() {
-  const [wizard, setWizard] = useState(false)
-  // the clock stops while the wizard is open and runs again on cancel
+  const [screen, setScreen] = useState<'world' | 'wizard' | 'history'>('world')
+  const ready = useSim((s) => s.world !== null)
+  // the clock stops while the wizard or the history is open and runs again after
   const stopped = useRef(false)
 
   useEffect(() => {
@@ -57,32 +60,35 @@ export default function App() {
     startWorld(configFromUrl())
   }, [])
 
-  useEffect(() => {
-    if (wizard) return
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [wizard])
-
-  function openWizard() {
+  function open(next: 'wizard' | 'history') {
+    if (next === 'history' && !useSim.getState().world) return
     const { paused, done } = useSim.getState()
     stopped.current = !paused && !done
     if (stopped.current) togglePause()
-    setWizard(true)
+    setScreen(next)
   }
 
-  function closeWizard(started: boolean) {
+  function close(started = false) {
     if (!started && stopped.current) togglePause()
-    setWizard(false)
+    setScreen('world')
   }
 
-  if (wizard) {
+  useEffect(() => {
+    if (screen !== 'world') return
+    const handle = (e: KeyboardEvent) => onKey(e, () => open('history'))
+    window.addEventListener('keydown', handle)
+    return () => window.removeEventListener('keydown', handle)
+  }, [screen])
+
+  if (screen === 'wizard') {
     const config = useSim.getState().world?.config ?? configFromUrl()
-    return <Wizard start={{ ...config, councilYears: 0 }} onClose={closeWizard} />
+    return <Wizard start={{ ...config, councilYears: 0 }} onClose={close} />
   }
+  if (screen === 'history' && ready) return <History onClose={close} />
 
   return (
     <div className="flex h-full flex-col">
-      <TopBar onNew={openWizard} />
+      <TopBar onNew={() => open('wizard')} onHistory={() => open('history')} />
       <div className="flex min-h-0 flex-1">
         <CivList />
         <div className="flex min-w-0 flex-1 flex-col">

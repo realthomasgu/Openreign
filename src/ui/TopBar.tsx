@@ -19,7 +19,7 @@ function Clock() {
   )
 }
 
-export function TopBar({ onNew }: { onNew: () => void }) {
+export function TopBar({ onNew, onHistory }: { onNew: () => void; onHistory: () => void }) {
   const rate = useSim((s) => s.rate)
   const paused = useSim((s) => s.paused)
   const mode = useSim((s) => s.mode)
@@ -63,6 +63,14 @@ export function TopBar({ onNew }: { onNew: () => void }) {
       <div className="ml-auto">
         <AiChip />
       </div>
+      <button
+        type="button"
+        onClick={onHistory}
+        title="Key H"
+        className="border border-ink/40 px-2 py-1 hover:bg-ink hover:text-paper"
+      >
+        History
+      </button>
       <SaveButton />
       <WorldsMenu />
       <button type="button" onClick={onNew} className="border border-ink/40 px-2 py-1 hover:bg-ink hover:text-paper">
