@@ -9,6 +9,13 @@ const traits = [
   'scholarly', 'warlike', 'paranoid', 'charming', 'stubborn', 'frail',
 ]
 
+// Okabe-Ito first, then Tol's muted set, then spares for successor states
+export const civColours = [
+  '#0072b2', '#d55e00', '#009e73', '#cc79a7', '#e69f00', '#332288', '#882255', '#56b4e9',
+  '#999933', '#44aa99', '#cc6677', '#f0e442', '#7a4a1e', '#aa4499', '#117733', '#555555',
+  '#6b8e23', '#b8860b', '#4682b4', '#a0522d', '#708090', '#8b3a62', '#2e8b57', '#c0504d',
+]
+
 export function pickTraits(rng: Rng): string[] {
   const first = rng.int(traits.length)
   const second = (first + 1 + rng.int(traits.length - 1)) % traits.length

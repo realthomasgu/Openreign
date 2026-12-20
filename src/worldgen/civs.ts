@@ -1,14 +1,8 @@
 import type { WorldConfig } from '../engine/config.ts'
 import { makeLanguage, personName, placeName, realmName } from '../engine/names/language.ts'
 import type { Rng } from '../engine/rng.ts'
-import { foundCiv, personality, pickTraits } from '../engine/setup.ts'
+import { civColours, foundCiv, personality, pickTraits } from '../engine/setup.ts'
 import type { Cell, Culture, Government, Province, World, WorldMap } from '../engine/types.ts'
-
-// Okabe-Ito first, then Tol's muted set
-export const civColours = [
-  '#0072b2', '#d55e00', '#009e73', '#cc79a7', '#e69f00', '#332288', '#882255', '#56b4e9',
-  '#999933', '#44aa99', '#cc6677', '#f0e442', '#7a4a1e', '#aa4499', '#117733', '#555555',
-]
 
 const governments: [Government, number][] = [
   ['tribal', 0.4],
