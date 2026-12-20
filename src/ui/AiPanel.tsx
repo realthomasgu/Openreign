@@ -13,10 +13,10 @@ function Status() {
   const world = useSim((x) => x.world)
   if (s.error && s.rule !== 'regent') return <span className="text-alarm">Model error</span>
   if (s.progress !== null) return <span>Loading model {Math.round(s.progress * 100)}%</span>
-  if (s.rule === 'regent' || !isReady(s)) return <span>Regents rule</span>
   if (held) return <span>Waiting on a council</span>
   if (s.busy.length === 1 && world) return <span>Council of {world.civs[s.busy[0]]?.name}</span>
   if (s.busy.length > 1) return <span>{s.busy.length} councils sitting</span>
+  if (s.rule === 'regent' || !isReady(s)) return <span>Regents rule</span>
   return <span>{connections.find((c) => c.id === s.rule)?.label}</span>
 }
 

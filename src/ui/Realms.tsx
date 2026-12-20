@@ -149,6 +149,7 @@ export function RealmStep({ config, preview, open, advanced, onConfig, onOpen }:
         value={preset?.id ?? null}
         onChange={(id) => onConfig(realmPresets.find((p) => p.id === id)!.patch)}
       />
+      <div className="mt-2" />
       <Slider
         label="Realms"
         value={config.civs}

@@ -348,41 +348,44 @@ export function Wizard({ start, onClose }: { start: WorldConfig; onClose: (start
             {step === 'AI' && <AiStep config={config} advanced={advanced} set={set} />}
           </div>
           {note && <p className="border-t border-ink/30 px-3 py-2 text-ink/80">{note}</p>}
-          <footer className="flex flex-wrap items-center gap-1.5 border-t border-ink/40 p-3">
-            <button
-              type="button"
-              onClick={() => {
-                setConfig(surprise())
-                setOpen(-1)
-              }}
-              className="border border-ink/40 px-2 py-1 hover:bg-ink/10"
-            >
-              Surprise me
-            </button>
-            <button type="button" onClick={() => input.current?.click()} className="px-1 py-1 underline">
-              Import
-            </button>
-            <button type="button" onClick={save} className="px-1 py-1 underline">
-              Export
-            </button>
-            <input ref={input} type="file" accept=".json,.gz" onChange={load} className="hidden" />
-            <span className="ml-auto" />
-            <button type="button" onClick={() => onClose(false)} className="px-2 py-1 hover:bg-ink/10">
-              Cancel
-            </button>
-            {at > 0 && (
-              <button type="button" onClick={() => setStep(steps[at - 1])} className="border border-ink/40 px-2 py-1 hover:bg-ink/10">
-                Back
+          <footer className="grid gap-2 border-t border-ink/40 p-3">
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => {
+                  setConfig(surprise())
+                  setOpen(-1)
+                }}
+                className="border border-ink/40 px-2 py-1 hover:bg-ink/10"
+              >
+                Surprise me
               </button>
-            )}
-            {at < steps.length - 1 && (
-              <button type="button" onClick={() => setStep(steps[at + 1])} className="border border-ink/40 px-2 py-1 hover:bg-ink/10">
-                Next
+              <button type="button" onClick={() => input.current?.click()} className="px-1 py-1 underline">
+                Import
               </button>
-            )}
-            <button type="button" onClick={begin} className="border border-ink bg-ink px-3 py-1 text-paper">
-              Start world
-            </button>
+              <button type="button" onClick={save} className="px-1 py-1 underline">
+                Export
+              </button>
+              <input ref={input} type="file" accept=".json,.gz" onChange={load} className="hidden" />
+            </div>
+            <div className="flex items-center gap-1.5">
+              <button type="button" onClick={() => onClose(false)} className="px-2 py-1 hover:bg-ink/10">
+                Cancel
+              </button>
+              {at > 0 && (
+                <button type="button" onClick={() => setStep(steps[at - 1])} className="border border-ink/40 px-2 py-1 hover:bg-ink/10">
+                  Back
+                </button>
+              )}
+              {at < steps.length - 1 && (
+                <button type="button" onClick={() => setStep(steps[at + 1])} className="border border-ink/40 px-2 py-1 hover:bg-ink/10">
+                  Next
+                </button>
+              )}
+              <button type="button" onClick={begin} className="ml-auto border border-ink bg-ink px-3 py-1 text-paper">
+                Start world
+              </button>
+            </div>
           </footer>
         </aside>
         <main className="relative min-w-0 flex-1">
