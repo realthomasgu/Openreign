@@ -95,7 +95,7 @@ function realmLabel(world: World, civ: number, unit: number): RealmLabel | null 
 
 export function buildRealmLabels(world: World): RealmLabel[] {
   const unit = spacing(world.map)
-  return world.civs.flatMap((civ) => realmLabel(world, civ.id, unit) ?? [])
+  return world.civs.flatMap((civ) => (civ.alive ? (realmLabel(world, civ.id, unit) ?? []) : []))
 }
 
 function curvePoint(label: RealmLabel, t: number): Point {
@@ -161,7 +161,7 @@ export function paintLabels(
   if (zoom > 3) {
     const halfW = view.width / 2 / zoom
     const halfH = view.height / 2 / zoom
-    const capitals = new Set(world.civs.map((c) => c.capital))
+    const capitals = new Set(world.civs.filter((c) => c.alive).map((c) => c.capital))
     ctx.globalAlpha = Math.min(0.7, (zoom - 3) * 0.7)
     ctx.font = `italic ${11 * px}px ${serif}`
     ctx.lineWidth = 2.5 * px
@@ -177,6 +177,7 @@ export function paintLabels(
   }
 
   for (const civ of world.civs) {
+    if (!civ.alive) continue
     const cell = cells[civ.capital]
     const r = 2.6 * px
     ctx.globalAlpha = 1
