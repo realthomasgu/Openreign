@@ -28,7 +28,8 @@ export type MapView = {
 }
 
 // hover passes -1 when the pointer leaves the land
-type Handlers = { pick(cell: number): void; hover(cell: number, x: number, y: number): void }
+// calm skips fades and glides
+type Handlers = { pick(cell: number): void; hover(cell: number, x: number, y: number): void; calm?(): boolean }
 
 const fadeMs = 500
 const flyMs = 650
@@ -232,6 +233,7 @@ export function createMapView(host: HTMLElement, start: World, on: Handlers): Ma
 
   function update(next: World, events: Event[]) {
     const now = performance.now()
+    const calm = on.calm?.() ?? false
     let redrawn = next.civs.length !== world.civs.length
     for (const id of map.land) {
       if (redrawn) break
@@ -241,7 +243,7 @@ export function createMapView(host: HTMLElement, start: World, on: Handlers): Ma
     const before = new Map(world.armies.map((a) => [a.id, a.province]))
     for (const army of next.armies) {
       const from = before.get(army.id)
-      if (from !== undefined && from !== army.province) motion.set(army.id, { from, start: now })
+      if (!calm && from !== undefined && from !== army.province) motion.set(army.id, { from, start: now })
     }
     for (const e of events) {
       if (effects.length >= 40) break
@@ -257,7 +259,7 @@ export function createMapView(host: HTMLElement, start: World, on: Handlers): Ma
     }
     world = next
     if (redrawn) {
-      old = { political, tints, start: now }
+      old = calm ? null : { political, tints, start: now }
       political = buildPolitical(world, edges)
       labelsStale = true
     }

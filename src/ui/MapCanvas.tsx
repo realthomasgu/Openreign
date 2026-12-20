@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { mapModes, ramps, standings } from '../render/modes.ts'
 import { createMapView } from '../render/view.ts'
+import { usePrefs } from '../store/prefs.ts'
 import { select, useSim } from '../store/sim.ts'
 import { num } from './format.ts'
 
@@ -72,6 +73,7 @@ export function MapCanvas() {
       hover(cell, x, y) {
         setTip(cell < 0 ? null : { cell, x, y })
       },
+      calm: () => usePrefs.getState().motion === 'calm',
     })
     view.look({ mode: first.mode, civ: first.civ, province: first.province })
     const stop = useSim.subscribe((s, was) => {
@@ -82,7 +84,8 @@ export function MapCanvas() {
       }
       if (s.sight && s.sight !== was.sight) {
         if (s.sight.kind === 'civ') view.flyToCiv(s.sight.id)
-        else view.flyToCell(s.sight.id, s.sight.kind === 'strike')
+        else if (s.sight.kind === 'cell') view.flyToCell(s.sight.id)
+        else if (usePrefs.getState().motion === 'full') view.flyToCell(s.sight.id, true)
       }
     })
     return () => {
