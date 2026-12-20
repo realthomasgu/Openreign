@@ -4,5 +4,29 @@
   "rules": {
     "react/rules-of-hooks": "error",
     "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
+  },
+  "overrides": [
+    {
+      "files": ["src/engine/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^(\\.\\./)+(worldgen|ai|worker|render|ui|store)(/|$)",
+                "message": "engine imports nothing from other folders"
+              },
+              {
+                "regex": "^[^.]",
+                "message": "engine takes no packages"
+              }
+            ]
+          }
+        ],
+        "no-restricted-globals": ["error", "Date", "window", "document", "performance"],
+        "no-restricted-properties": ["error", { "object": "Math", "property": "random" }]
+      }
+    }
+  ]
 }
