@@ -49,7 +49,7 @@ function succession(f: Frame, civ: Civ) {
   crown(f, civ, base + f.rng.range(0, 0.3))
   reform(f, civ)
   emit(f, 'ruler', 1, [civ.id], civ.capital, `${old} of ${civ.name} dies. ${civ.ruler.name} ${titles[civ.government]}`)
-  const contested = form.crisis + (1 - civ.stability) * 0.25
+  const contested = form.crisis * 0.5 + Math.max(0, 0.5 - civ.stability) * 0.4
   if (!f.rng.chance(contested)) return
   if (civ.stats.provinces >= 6) civilWar(f, civ)
   else civ.stability = Math.max(0, civ.stability - 0.2)

@@ -3,7 +3,7 @@ import { type Frame, friendly, held, hostile, route } from '../frame.ts'
 import { atHome, open, raise } from '../systems/armies.ts'
 import { quality } from '../systems/census.ts'
 import { buildCost, maxLevel } from '../systems/construction.ts'
-import { foodCap } from '../systems/economy.ts'
+import { foodCap, manCost } from '../systems/economy.ts'
 import { canReach, orderStrike } from '../systems/nuclear.ts'
 import { colonise, colonyCost } from '../systems/territory.ts'
 import { warsOf } from '../systems/war.ts'
@@ -24,8 +24,8 @@ function seatOf(f: Frame, civ: Civ): number {
 function recruit(f: Frame, civ: Civ, mine: Army[], fighting: boolean) {
   const { world } = f
   const s = civ.stats
-  const premium = civ.bonus.oil && !s.oil ? balance.oilPremium : 1
-  const sustain = s.military / (balance.armyUpkeep * premium)
+  const price = manCost(civ)
+  const sustain = s.military / (balance.armyUpkeep * price)
   const manpower = s.population * balance.manpower * (fighting ? 1.6 : 1)
   let want = Math.min(manpower, sustain * (fighting ? 1.2 : 0.85))
   if (world.treaties.some((t) => t.type === 'arms_limit' && t.parties.includes(civ.id))) want *= 0.7
@@ -39,9 +39,9 @@ function recruit(f: Frame, civ: Civ, mine: Army[], fighting: boolean) {
   const seat = seatOf(f, civ)
   if (seat < 0) return
   const home = world.provinces[seat]
-  const batch = Math.floor(Math.min(want - s.army, civ.muster / balance.recruitCost, home.population * 0.2))
+  const batch = Math.floor(Math.min(want - s.army, civ.muster / (balance.recruitCost * price), home.population * 0.2))
   if (batch < balance.minArmy * 2) return
-  civ.muster -= batch * balance.recruitCost
+  civ.muster -= batch * balance.recruitCost * price
   home.population -= batch
   s.army += batch
 
@@ -131,7 +131,7 @@ function settleLand(f: Frame, civ: Civ, fighting: boolean) {
   const keen = civ.personality.expansionism
   if (world.tick < civ.colonyAt || civ.treasury < colonyCost(civ) * 1.3 || civ.stability < 0.35) return
   if (fighting && civ.exhaustion > 0.3) return
-  if (s.load > s.capacity * (0.9 + 0.4 * keen)) return
+  if (s.load > s.capacity * (0.8 + 0.3 * keen)) return
   const { cells } = world.map
   let best = -1
   let bestScore = -Infinity

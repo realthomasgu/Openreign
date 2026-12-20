@@ -3,6 +3,7 @@ import { defaultConfig, defaultRules, eras } from '../src/engine/config.ts'
 import { record, startHistory, worldHash } from '../src/engine/history.ts'
 import { step } from '../src/engine/step.ts'
 import { eraOf } from '../src/engine/techs.ts'
+import type { Civ, World } from '../src/engine/types.ts'
 import { generateWorld } from '../src/worldgen/index.ts'
 
 const { values } = parseArgs({
@@ -14,8 +15,38 @@ const { values } = parseArgs({
     provinces: { type: 'string', default: '600' },
     era: { type: 'string', default: '0' },
     events: { type: 'string', default: '0' },
+    trace: { type: 'string', default: '0' },
   },
 })
+
+function trace(world: World) {
+  const alive = world.civs.filter((c) => c.alive)
+  const mean = (pick: (c: Civ) => number) => alive.reduce((sum, c) => sum + pick(c), 0) / alive.length
+  const big = alive.reduce((a, b) => (b.stats.provinces > a.stats.provinces ? b : a))
+  const claimed = world.map.land.filter((id) => world.provinces[id].owner >= 0)
+  const unrest = claimed.reduce((sum, id) => sum + world.provinces[id].unrest, 0) / claimed.length
+  const row = {
+    year: world.tick / 4,
+    civs: alive.length,
+    claimed: `${Math.round((claimed.length / world.map.land.length) * 100)}%`,
+    top: `${Math.round((big.stats.provinces / world.map.land.length) * 100)}%`,
+    topLoad: (big.stats.load / big.stats.capacity).toFixed(2),
+    topStab: big.stability.toFixed(2),
+    people: Math.round(alive.reduce((sum, c) => sum + c.stats.population, 0) / 1000) + 'k',
+    revenue: Math.round(mean((c) => c.stats.revenue)),
+    treasury: Math.round(mean((c) => c.treasury)),
+    techs: mean((c) => c.techs.length).toFixed(1),
+    army: Math.round(mean((c) => c.stats.army)),
+    load: mean((c) => c.stats.load / c.stats.capacity).toFixed(2),
+    stability: mean((c) => c.stability).toFixed(2),
+    unrest: unrest.toFixed(2),
+    wars: world.wars.length,
+    rebels: world.armies.filter((a) => a.owner < 0).length,
+    wings: world.wings.length,
+    warheads: alive.reduce((sum, c) => sum + c.nuclear.warheads, 0),
+  }
+  console.log(Object.entries(row).map(([k, v]) => `${k} ${v}`).join('  '))
+}
 
 function run(seed: string) {
   const years = Number(values.years)
@@ -29,7 +60,11 @@ function run(seed: string) {
   const history = startHistory(world)
   const founders = world.civs.length
   const started = performance.now()
-  for (let tick = 0; tick < years * 4; tick++) record(history, world, step(world))
+  const every = Number(values.trace) * 4
+  for (let tick = 0; tick < years * 4; tick++) {
+    record(history, world, step(world))
+    if (every > 0 && world.tick % every === 0) trace(world)
+  }
   const seconds = (performance.now() - started) / 1000
 
   const count = (type: string, weight = 0) => history.events.filter((e) => e.type === type && e.weight >= weight).length

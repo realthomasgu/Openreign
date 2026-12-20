@@ -34,7 +34,8 @@ function wants(f: Frame, civ: Civ, p: Proposal): boolean {
       const war = warBetween(world, civ.id, from.id)
       if (!war) return false
       const view = war.attackers.includes(civ.id) ? war.score : -war.score
-      return view < 15 || view > 45 || civ.exhaustion > 0.5 || world.tick - war.lastGain > 24
+      // press on while the war is young and going well
+      return view <= -15 || view >= 45 || civ.exhaustion > 0.55 || world.tick - war.lastGain > 24
     }
   }
 }

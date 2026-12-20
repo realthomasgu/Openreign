@@ -139,11 +139,15 @@ export function settle(f: Frame, war: War) {
   const winners = war.score >= 0 ? war.attackers : war.defenders
   const losers = war.score >= 0 ? war.defenders : war.attackers
   const [victor, beaten] = [world.civs[winners[0]], world.civs[losers[0]]]
+  if (war.cause === 'succession' && lead >= 30 && winners.length === 1 && losers.length === 1) {
+    absorb(f, victor, beaten, `${victor.name} wins the ${war.name} and rules the whole realm again`)
+    return
+  }
   let ceded = 0
   for (const id of losers) {
     const loser = world.civs[id]
     const lost = held(f, id).filter((p) => winners.includes(world.provinces[p].occupier))
-    const quota = lead < 10 ? 0 : Math.ceil(loser.stats.provinces * (lead / 100) * 0.6)
+    const quota = lead < 10 ? 0 : Math.ceil(loser.stats.provinces * (lead / 100) * 0.8)
     // the capital goes last, and only after a rout
     lost.sort((p, q) => Number(p === loser.capital) - Number(q === loser.capital) || p - q)
     for (const p of lost.slice(0, quota)) {
@@ -217,6 +221,26 @@ export function die(f: Frame, civ: Civ, text: string) {
   f.stale = true
   const age = yearOf(world) - yearOf(world, civ.founded)
   emit(f, 'fall', age >= 100 ? 3 : 2, [civ.id], civ.capital, text, { years: age })
+}
+
+// all the loser's land passes to the winner
+function absorb(f: Frame, winner: Civ, loser: Civ, text: string) {
+  for (const id of [...held(f, loser.id)]) {
+    if (id !== loser.capital) take(f, id, winner.id)
+  }
+  take(f, loser.capital, winner.id)
+  die(f, loser, text)
+}
+
+// yearly: an old, small vassal may pass to its overlord
+export function unions(f: Frame) {
+  const { world } = f
+  for (const t of [...world.treaties]) {
+    if (t.type !== 'vassalage' || world.tick - t.start < 160) continue
+    const [lord, vassal] = [world.civs[t.parties[0]], world.civs[t.parties[1]]]
+    if (vassal.stats.provinces > lord.stats.provinces * 0.5 || warsOf(world, vassal.id).length > 0) continue
+    if (f.rng.chance(0.03)) absorb(f, lord, vassal, `${lord.name} inherits ${vassal.name}`)
+  }
 }
 
 export function bury(f: Frame) {

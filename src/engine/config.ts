@@ -80,23 +80,23 @@ export const balance = {
   growth: 0.012,
   famine: 0.08,
   farm: 0.12,
-  market: 0.12,
+  market: 0.1,
   road: 0.05,
   occupiedShare: 0.3,
   trade: 0.05,
   tributeRate: 0.15,
   vassalRate: 0.12,
 
-  admin: 0.5,
+  admin: 0.08,
   buildCost: 80,
   buildingUpkeep: 0.25,
   colonyCost: 60,
   colonyGap: 10,
 
-  techCost: [70, 150, 320, 640, 1300, 2600, 5200],
+  techCost: [1500, 4000, 9000, 18000, 30000, 50000, 80000],
   techPerProvince: 0.02,
-  sciencePerGold: 0.5,
-  sciencePerHead: 0.6,
+  scienceBase: 0.4,
+  scienceShare: 2.4,
 
   recruitCost: 0.1,
   armyUpkeep: 0.02,
@@ -119,16 +119,16 @@ export const balance = {
   winterTicks: 40,
   winterFood: 0.5,
 
-  revolt: 0.03,
-  crisisTicks: 12,
+  revolt: 0.02,
+  crisisTicks: 20,
   staleWar: 60,
-  warWant: 2,
+  warWant: 1.7,
 }
 
 export const governments = {
-  tribal: { admin: 8, stability: 0, crisis: 0.2 },
-  monarchy: { admin: 14, stability: 0.05, crisis: 0.12 },
-  republic: { admin: 13, stability: 0.08, crisis: 0.03 },
-  theocracy: { admin: 12, stability: 0.1, crisis: 0.08 },
-  empire: { admin: 22, stability: -0.05, crisis: 0.2 },
+  tribal: { admin: 16, stability: 0, crisis: 0.12 },
+  monarchy: { admin: 30, stability: 0.05, crisis: 0.08 },
+  republic: { admin: 26, stability: 0.08, crisis: 0.02 },
+  theocracy: { admin: 26, stability: 0.1, crisis: 0.05 },
+  empire: { admin: 60, stability: -0.05, crisis: 0.12 },
 }

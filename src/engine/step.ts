@@ -15,7 +15,7 @@ import { research } from './systems/research.ts'
 import { rulers } from './systems/rulers.ts'
 import { shocks } from './systems/shocks.ts'
 import { stability } from './systems/stability.ts'
-import { bury, wars } from './systems/war.ts'
+import { bury, unions, wars } from './systems/war.ts'
 import type { Decision, Event, World } from './types.ts'
 
 export type StepResult = { events: Event[]; councils: number[] }
@@ -36,7 +36,10 @@ export function step(world: World, decisions: Decision[] = []): StepResult {
   construct(f)
   stability(f)
   collapse(f)
-  if (newYear) upkeep(f)
+  if (newYear) {
+    upkeep(f)
+    unions(f)
+  }
   march(f)
   air(f)
   battles(f)

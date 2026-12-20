@@ -1,6 +1,6 @@
 import { balance } from '../config.ts'
 import type { Frame } from '../frame.ts'
-import type { World } from '../types.ts'
+import type { Civ, World } from '../types.ts'
 
 export function foodCap(world: World, id: number): number {
   const p = world.provinces[id]
@@ -8,6 +8,15 @@ export function foodCap(world: World, id: number): number {
   if (world.winter > 0) cap *= balance.winterFood
   if (p.owner < 0) return cap * balance.tribalShare
   return cap * (1 + balance.farm * p.buildings.farms) * (1 + world.civs[p.owner].bonus.food)
+}
+
+export function oilPremium(civ: Civ): number {
+  return civ.bonus.oil && !civ.stats.oil ? balance.oilPremium : 1
+}
+
+// better arms cost more per man
+export function manCost(civ: Civ): number {
+  return (1 + civ.bonus.army) * oilPremium(civ)
 }
 
 export function produce(f: Frame) {
@@ -88,23 +97,23 @@ export function treasury(f: Frame) {
     const s = civ.stats
     const budget = civ.policy.budget
     s.revenue = flow[civ.id]
-    const overload = Math.max(0, s.load / s.capacity - 1)
-    const fixed = s.load * balance.admin * (1 + overload) + f.levels[civ.id] * balance.buildingUpkeep
-    const net = s.revenue - fixed
+    // running the realm takes a share of revenue that climbs fast past capacity
+    const strain = s.load / s.capacity
+    const admin = Math.max(0, s.revenue) * Math.min(0.6, balance.admin * strain * Math.max(1, strain))
+    const net = s.revenue - admin - f.levels[civ.id] * balance.buildingUpkeep
     let spare = 0
     if (net > 0) {
       s.military = (net * budget.military) / 100
       const works = (net * budget.infrastructure) / 100
       const ratio = f.materials[civ.id] / Math.max(1, f.wealth[civ.id])
       civ.works += works * (0.6 + 0.4 * Math.min(2, ratio))
-      f.science[civ.id] = (net * budget.research) / 100
+      f.science[civ.id] = budget.research / 100
       spare = (net * budget.reserves) / 100
     } else {
       s.military = 0
       spare = net
     }
-    const premium = civ.bonus.oil && !s.oil ? balance.oilPremium : 1
-    const upkeep = (s.army * balance.armyUpkeep + s.wings * balance.wingUpkeep) * premium
+    const upkeep = s.army * manCost(civ) * balance.armyUpkeep + s.wings * balance.wingUpkeep * oilPremium(civ)
     civ.muster += s.military - upkeep
     if (civ.muster < 0) {
       spare += civ.muster
@@ -112,7 +121,7 @@ export function treasury(f: Frame) {
     }
     civ.treasury += spare
 
-    const cap = 100 + s.revenue * 40
+    const cap = 100 + Math.max(0, s.revenue) * 40
     if (civ.muster > cap) {
       civ.treasury += civ.muster - cap
       civ.muster = cap
@@ -121,7 +130,7 @@ export function treasury(f: Frame) {
       civ.treasury += civ.works - cap
       civ.works = cap
     }
-    if (civ.treasury < -cap) civ.treasury = -cap
+    civ.treasury = Math.min(Math.max(civ.treasury, -cap), cap)
   }
 
   // unpaid armies melt away

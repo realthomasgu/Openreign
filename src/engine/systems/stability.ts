@@ -20,7 +20,7 @@ export function stability(f: Frame) {
     const land = held(f, civ.id)
     const s = civ.stats
     const overload = clamp(s.load / s.capacity - 1, 0, 2)
-    const shared = 0.06 + 0.25 * Math.min(1, overload) + (civ.policy.tax - 0.3) * 0.8 + (1 - civ.stability) * 0.3 +
+    const shared = 0.06 + 0.12 * Math.min(1.5, overload) + (civ.policy.tax - 0.3) * 0.8 + (1 - civ.stability) * 0.3 +
       civ.exhaustion * 0.2 - (civ.golden > tick ? 0.1 : 0)
     let sum = 0
     for (const id of land) {
@@ -28,9 +28,9 @@ export function stability(f: Frame) {
       const foreign = p.culture !== civ.culture
       let aim = shared + Math.min(0.2, p.remote * 0.012) * (1 - 0.1 * Math.min(5, p.buildings.roads))
       if (foreign) {
-        aim += 0.14 + 0.1 * civ.personality.xenophobia
+        aim += 0.1 + 0.1 * civ.personality.xenophobia
         const age = tick - p.heldSince
-        if (age < 120) aim += 0.25 * (1 - age / 120)
+        if (age < 80) aim += 0.15 * (1 - age / 80)
         // a foreign province takes up its ruler's ways in time
         else if (f.rng.chance(0.0015)) p.culture = civ.culture
       }
@@ -45,9 +45,16 @@ export function stability(f: Frame) {
       if (p.unrest <= 0.45 || id === civ.capital || p.occupier >= 0 || risen[civ.id] >= 3) continue
       if (!f.rng.chance((p.unrest - 0.45) * rate)) continue
       if (world.armies.some((a) => a.owner < 0 && a.province === id)) continue
-      const rebels = Math.round(p.population * 0.04 * (0.5 + p.unrest))
+      // angry neighbours send men too
+      let rebels = 0
+      for (const n of [id, ...f.links[id]]) {
+        const q = world.provinces[n]
+        if (q.owner !== civ.id || (n !== id && q.unrest < 0.4)) continue
+        const joined = Math.round(q.population * 0.06 * (0.5 + q.unrest))
+        q.population -= joined
+        rebels += joined
+      }
       if (rebels < balance.minArmy) continue
-      p.population -= rebels
       raise(world, -1, id, rebels, civ.id)
       risen[civ.id]++
       civ.council.alarm = true
@@ -57,8 +64,8 @@ export function stability(f: Frame) {
     const calm = land.length > 0 ? sum / land.length : 0
     const seat = world.provinces[civ.capital]
     let aim = 0.6 + governments[civ.government].stability + 0.3 * (civ.legitimacy - 0.5)
-    aim -= 0.3 * civ.exhaustion + 0.5 * calm + 0.25 * Math.min(1.5, overload)
-    aim -= civ.treasury < 0 ? 0.15 : 0
+    aim -= 0.2 * civ.exhaustion + 0.4 * calm + 0.14 * overload
+    aim -= civ.treasury < 0 ? 0.1 : 0
     aim -= (0.2 * s.occupied) / Math.max(1, s.provinces) + (seat.occupier >= 0 ? 0.1 : 0)
     aim += civ.golden > tick ? 0.1 : 0
     civ.stability = clamp(civ.stability + (aim - civ.stability) * 0.05, 0, 1)

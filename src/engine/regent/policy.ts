@@ -32,7 +32,7 @@ function appetite(f: Frame, civ: Civ, target: Civ, landHungry: boolean): number 
   if (stance === 'enemy') want += 0.6
 
   const pledged = ['non_aggression', 'peace', 'alliance'] as const
-  if (pledged.some((type) => treatyOf(world, civ.id, target.id, type))) want -= 0.6 + 2 * p.honour
+  if (pledged.some((type) => treatyOf(world, civ.id, target.id, type))) want -= 1.2 + 3 * p.honour
   if (treatyOf(world, civ.id, target.id, 'trade')) want -= 0.3
   want -= 2 * civ.exhaustion + 0.4 * p.patience
   if (civ.stability < 0.4) want -= 0.8
@@ -111,7 +111,7 @@ export function plan(f: Frame, civ: Civ): Decision {
     const view = attacking ? war.score : -war.score
     const foe = attacking ? war.defenders[0] : war.attackers[0]
     const stalled = world.tick - war.lastGain > 24
-    if (view < -20 || civ.exhaustion > 0.6 || (view > 45 && stalled) || world.tick - war.lastGain > 40) {
+    if (view < -20 || civ.exhaustion > 0.6 || stalled) {
       offer(4, { type: 'sue_for_peace', target: foe })
     }
   }
