@@ -1,5 +1,6 @@
 import { type Frame, held, makeFrame } from './frame.ts'
 import { census, measure } from './systems/census.ts'
+import { foodCap } from './systems/economy.ts'
 import { learn, noBonus, techs } from './techs.ts'
 import type { Rng } from './rng.ts'
 import type { Civ, Personality, Province, World } from './types.ts'
@@ -151,14 +152,14 @@ export function prepare(world: World) {
     spread(f, claimedShare[era])
     for (const id of world.map.land) {
       const p = world.provinces[id]
-      if (p.owner < 0) continue
-      const civ = world.civs[p.owner]
-      const seat = civ.capital === id
-      p.buildings.farms = Math.floor(era * 0.6)
-      p.buildings.markets = Math.floor(era * 0.4)
-      p.buildings.roads = Math.floor(era * 0.5)
-      p.buildings.forts = seat ? Math.floor(era * 0.5) : 0
-      p.population = Math.round(p.population * (seat ? 1 : 2) * (1 + civ.bonus.food))
+      if (p.owner >= 0) {
+        const seat = world.civs[p.owner].capital === id
+        p.buildings.farms = era
+        p.buildings.markets = seat ? era : era - 1
+        p.buildings.roads = era - 1
+        p.buildings.forts = seat ? Math.ceil(era / 2) : 0
+      }
+      p.population = Math.round(foodCap(world, id) * 0.75)
     }
   }
   for (const civ of world.civs) measure(f, civ)

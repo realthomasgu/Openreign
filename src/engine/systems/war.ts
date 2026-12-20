@@ -225,10 +225,8 @@ export function die(f: Frame, civ: Civ, text: string) {
 
 // all the loser's land passes to the winner
 function absorb(f: Frame, winner: Civ, loser: Civ, text: string) {
-  for (const id of [...held(f, loser.id)]) {
-    if (id !== loser.capital) take(f, id, winner.id)
-  }
-  take(f, loser.capital, winner.id)
+  loser.alive = false
+  for (const id of [...held(f, loser.id)]) take(f, id, winner.id)
   die(f, loser, text)
 }
 
@@ -265,6 +263,7 @@ export function wars(f: Frame) {
         // a civ with no free land left is carved up by its occupiers
         if (land.length > 0 && lost.length === land.length) {
           const takers = new Set<number>()
+          civ.alive = false
           for (const p of land) {
             takers.add(world.provinces[p].occupier)
             world.provinces[p].unrest = Math.min(1, world.provinces[p].unrest + 0.2)

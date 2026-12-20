@@ -34,7 +34,7 @@ function crown(f: Frame, civ: Civ, legitimacy: number) {
 function reform(f: Frame, civ: Civ) {
   const before = civ.government
   const n = civ.stats.provinces
-  if (before === 'tribal' && civ.techs.includes('law_codes')) civ.government = 'monarchy'
+  if (before === 'tribal' && civ.techs.includes('kingship')) civ.government = 'monarchy'
   else if (before === 'monarchy' && n >= 30) civ.government = 'empire'
   else if (before === 'empire' && n < 14) civ.government = 'monarchy'
   if (civ.government === before) return

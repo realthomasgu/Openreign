@@ -93,7 +93,7 @@ export const balance = {
   colonyCost: 60,
   colonyGap: 10,
 
-  techCost: [1500, 4000, 9000, 18000, 30000, 50000, 80000],
+  techCost: [6200, 9700, 12600, 18700, 14400, 5900, 9000],
   techPerProvince: 0.02,
   scienceBase: 0.4,
   scienceShare: 2.4,

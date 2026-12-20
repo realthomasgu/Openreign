@@ -36,7 +36,7 @@ export function respond(f: Frame, proposal: Proposal, accept: boolean) {
     else withdraw(f, war, leaders.includes(from) ? to : from)
     return
   }
-  if (hostile(f, from, to)) return
+  if (hostile(f, from, to) || treatyOf(world, from, to, type)) return
   sign(f, type, from, to, proposal.against)
   const data: Record<string, string> = { treaty: type }
   if (proposal.message) data.message = proposal.message

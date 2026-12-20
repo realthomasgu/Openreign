@@ -233,14 +233,14 @@ function nukes(f: Frame, civ: Civ) {
     const theirs = enemies.reduce((sum, id) => sum + world.civs[id].nuclear.warheads, 0)
     const cornered = world.provinces[civ.capital].occupier >= 0 || civ.stats.occupied > civ.stats.provinces * 0.4
     let go = war.nuclear
-    if (!go && n.doctrine === 'first_strike') go = theirs === 0 ? view < 40 : n.warheads >= theirs * 3 && civ.personality.risk > 0.5
+    if (!go && n.doctrine === 'first_strike') go = theirs === 0 ? view < 15 : n.warheads >= theirs * 3 && civ.personality.risk > 0.5
     if (!go && n.doctrine === 'retaliate') go = cornered
     if (!go) continue
     const targets = enemies
       .flatMap((id) => held(f, id))
       .filter((id) => !world.provinces[id].crater && world.provinces[id].occupier < 0 && canReach(f, civ, id))
       .sort((a, b) => world.provinces[b].population - world.provinces[a].population || a - b)
-    for (const id of targets.slice(0, Math.min(3, n.warheads))) orderStrike(f, civ, id)
+    for (const id of targets.slice(0, theirs === 0 ? 1 : 3)) orderStrike(f, civ, id)
   }
 }
 

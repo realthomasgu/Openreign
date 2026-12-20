@@ -5,6 +5,7 @@ import { measure } from './census.ts'
 
 export function reseat(f: Frame, civ: Civ) {
   const { world } = f
+  if (!civ.alive) return
   let best = -1
   let bestScore = -1
   for (const id of held(f, civ.id)) {
