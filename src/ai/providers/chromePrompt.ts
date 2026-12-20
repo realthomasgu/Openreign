@@ -6,7 +6,10 @@ type Session = {
 }
 type LanguageModelApi = {
   availability(): Promise<'available' | 'downloadable' | 'downloading' | 'unavailable'>
-  create(options: { initialPrompts: { role: 'system'; content: string }[] }): Promise<Session>
+  create(options: {
+    initialPrompts: { role: 'system'; content: string }[]
+    expectedOutputs: { type: 'text'; languages: string[] }[]
+  }): Promise<Session>
 }
 
 function api(): LanguageModelApi | null {
@@ -26,7 +29,10 @@ export function chromePrompt(): Provider {
     async complete({ system, user, schema, signal }) {
       const lm = api()
       if (!lm) throw new Error('this browser has no built-in model')
-      const session = await lm.create({ initialPrompts: [{ role: 'system', content: system }] })
+      const session = await lm.create({
+        initialPrompts: [{ role: 'system', content: system }],
+        expectedOutputs: [{ type: 'text', languages: ['en'] }],
+      })
       try {
         return await session.prompt(user, { responseConstraint: schema, signal })
       } finally {

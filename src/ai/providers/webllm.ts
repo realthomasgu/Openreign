@@ -21,9 +21,13 @@ export function loadWebllm(model: string, progress: (share: number) => void): Pr
   const old = loaded
   const engine = (async () => {
     if (old) await (await old.engine.catch(() => null))?.unload()
-    const { CreateWebWorkerMLCEngine } = await import('@mlc-ai/web-llm')
+    const { CreateWebWorkerMLCEngine, prebuiltAppConfig } = await import('@mlc-ai/web-llm')
     const worker = new Worker(new URL('./webllmWorker.ts', import.meta.url), { type: 'module' })
-    return CreateWebWorkerMLCEngine(worker, model, { initProgressCallback: (r) => progress(r.progress) })
+    // the Cache API store failed on large shards in testing
+    return CreateWebWorkerMLCEngine(worker, model, {
+      appConfig: { ...prebuiltAppConfig, cacheBackend: 'indexeddb' },
+      initProgressCallback: (r) => progress(r.progress),
+    })
   })()
   loaded = { model, engine }
   engine.catch(() => {
