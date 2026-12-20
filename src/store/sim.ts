@@ -80,10 +80,21 @@ export function startWorld(config: WorldConfig) {
   worker?.terminate()
   worker = new Worker(new URL('../worker/sim.ts', import.meta.url), { type: 'module' })
   worker.onmessage = (e: MessageEvent<Report>) => receive(e.data)
-  const { rate, paused } = useSim.getState()
-  useSim.setState({ world: null, events: [], fresh: [], trend: [], done: false, civ: -1, province: -1, toasts: [] })
+  const rate = paces[0].rate
+  useSim.setState({
+    world: null,
+    events: [],
+    fresh: [],
+    trend: [],
+    rate,
+    paused: false,
+    done: false,
+    civ: -1,
+    province: -1,
+    toasts: [],
+  })
   send({ type: 'start', config })
-  send({ type: 'pace', rate: paused ? 0 : rate })
+  send({ type: 'pace', rate })
 }
 
 export function setPace(rate: number) {
