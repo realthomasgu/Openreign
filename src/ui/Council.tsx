@@ -60,7 +60,7 @@ function Sitting({ world, tick, d }: { world: World; tick: number; d: Decision }
           ))}
         </ul>
       ) : null}
-      {d.message && <p className="mt-1 border-l-2 border-ink/40 pl-2 font-serif italic">"{d.message}"</p>}
+      {d.message && <p className="mt-1 border-l-2 border-ink/40 pl-2 font-serif italic">“{d.message}”</p>}
       {d.note && <p className="mt-1 text-[10px] text-ink/50">{d.note}</p>}
     </div>
   )
@@ -79,8 +79,9 @@ export function Council({ world, civ }: { world: World; civ: Civ }) {
     <>
       <Heading>Throne</Heading>
       <Row label="Ruled by">{ruler}</Row>
-      <Row label="Next council">{civ.alive ? yearOf(world, civ.council.next) : 'none'}</Row>
-      {busy && <p className="mt-1 text-ink/70">The council is sitting now.</p>}
+      <Row label="Next council">
+        {!civ.alive ? 'none' : busy ? 'sitting now' : civ.council.asked ? 'waiting its turn' : yearOf(world, civ.council.next)}
+      </Row>
       {civ.policy.goals.length > 0 && <Row label="Goals">{civ.policy.goals.join('; ')}</Row>}
       <Heading>Past councils</Heading>
       {sittings.length === 0 && <p className="text-ink/60">No council has met under a model yet.</p>}

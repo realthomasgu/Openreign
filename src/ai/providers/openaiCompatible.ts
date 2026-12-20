@@ -23,7 +23,14 @@ export function openaiCompatible(base: string, key: string, model: string): Prov
           response_format: { type: 'json_schema', json_schema: { name: 'council', schema } },
         }),
       })
-      if (!res.ok) throw new Error(`${res.status} ${(await res.text()).slice(0, 160)}`)
+      if (!res.ok) {
+        const text = await res.text()
+        let reason = text.slice(0, 160)
+        try {
+          reason = JSON.parse(text).error?.message ?? reason
+        } catch {}
+        throw new Error(`${res.status}, ${reason}`)
+      }
       const body = (await res.json()) as { choices?: { message?: { content?: string } }[] }
       return String(body.choices?.[0]?.message?.content ?? '')
     },
