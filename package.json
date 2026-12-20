@@ -12,10 +12,12 @@
     "sim": "node cli/sim.ts"
   },
   "dependencies": {
+    "@mlc-ai/web-llm": "^0.2.89",
     "d3-delaunay": "^6.0.6",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "simplex-noise": "^4.0.3",
+    "zod": "^4.6.7",
     "zustand": "^5.1.0"
   },
   "devDependencies": {

@@ -316,6 +316,9 @@ export type Decision = {
   goals?: string[]
   actions?: Action[]
   message?: string
+  // read by people, not by the engine
+  rationale?: string
+  note?: string
 }
 
 // provinces[i] holds the state of map.cells[i]. Sea cells keep an inert entry.
