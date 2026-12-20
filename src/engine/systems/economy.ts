@@ -66,7 +66,12 @@ function tradeIncome(f: Frame): number[] {
     const reach = 1 + (world.civs[a].bonus.trade + world.civs[b].bonus.trade) / 2
     const markets = 1 + 0.1 * (seatA.buildings.markets + seatB.buildings.markets)
     const value =
-      (balance.trade * world.config.rules.tradeYield * balance.gold * Math.sqrt(f.wealth[a] * f.wealth[b]) * reach * markets) /
+      (balance.trade *
+        world.config.rules.tradeYield *
+        balance.gold *
+        Math.sqrt(f.wealth[a] * f.wealth[b]) *
+        reach *
+        markets) /
       (1 + t.span / 15)
     income[a] += value
     income[b] += value

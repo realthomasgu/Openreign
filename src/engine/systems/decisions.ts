@@ -19,7 +19,9 @@ function act(f: Frame, civ: Civ, action: Action, message: string): string | null
       return declare(f, civ.id, action.target) ? null : 'cannot declare that war'
     case 'propose_treaty':
       if (action.treaty === 'peace' || action.treaty === 'tribute') return 'use the action made for it'
-      return propose(f, civ.id, action.target, action.treaty, action.against ?? -1, message) ? null : 'cannot propose that'
+      return propose(f, civ.id, action.target, action.treaty, action.against ?? -1, message)
+        ? null
+        : 'cannot propose that'
     case 'respond_proposal': {
       const proposal = world.proposals.find((p) => p.id === action.proposal && p.to === civ.id)
       if (!proposal) return 'no such proposal'
@@ -39,7 +41,8 @@ function act(f: Frame, civ: Civ, action: Action, message: string): string | null
     case 'send_gift': {
       const to = world.civs[action.target]
       const sum = Math.floor(action.amount)
-      if (!to?.alive || to === civ || !(sum > 0) || sum > civ.treasury || hostile(f, civ.id, to.id)) return 'cannot send that gift'
+      if (!to?.alive || to === civ || !(sum > 0) || sum > civ.treasury || hostile(f, civ.id, to.id))
+        return 'cannot send that gift'
       civ.treasury -= sum
       to.treasury += sum
       shift(world, to.id, civ.id, Math.min(25, (sum / Math.max(20, to.stats.revenue * 4)) * 25), 3)
@@ -62,11 +65,19 @@ function act(f: Frame, civ: Civ, action: Action, message: string): string | null
       civ.treasury -= cost
       civ.capital = action.province
       measure(f, civ)
-      emit(f, 'capital', 1, [civ.id], civ.capital, `${civ.name} moves its court to ${world.map.cells[civ.capital].name}`)
+      emit(
+        f,
+        'capital',
+        1,
+        [civ.id],
+        civ.capital,
+        `${civ.name} moves its court to ${world.map.cells[civ.capital].name}`,
+      )
       return null
     }
     case 'start_nuclear_programme':
-      if (!world.config.rules.nuclear || !civ.bonus.fission || civ.nuclear.programme >= 0) return 'no programme to start'
+      if (!world.config.rules.nuclear || !civ.bonus.fission || civ.nuclear.programme >= 0)
+        return 'no programme to start'
       civ.nuclear.programme = 0
       emit(f, 'nuclear_test', 0, [civ.id], civ.capital, `${civ.name} begins a nuclear programme`)
       return null
@@ -89,7 +100,12 @@ function apply(f: Frame, civ: Civ, d: Decision) {
     const sum = parts.reduce((x, y) => x + y, 0)
     if (sum > 0) {
       const [military, infrastructure, research] = parts.map((v) => Math.round((v / sum) * 100))
-      civ.policy.budget = { military, infrastructure, research, reserves: Math.max(0, 100 - military - infrastructure - research) }
+      civ.policy.budget = {
+        military,
+        infrastructure,
+        research,
+        reserves: Math.max(0, 100 - military - infrastructure - research),
+      }
     }
   }
   if (d.stances) {

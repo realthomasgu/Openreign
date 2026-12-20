@@ -16,7 +16,8 @@ function successor(f: Frame, parent: Civ, seat: number, lands: number[]): Civ | 
   const culture = world.provinces[seat].culture
   const language = world.cultures[culture].language
   const used = new Set(alive.map((c) => c.colour))
-  const forms: Government[] = parent.government === 'tribal' ? ['tribal'] : ['monarchy', 'monarchy', 'republic', 'theocracy']
+  const forms: Government[] =
+    parent.government === 'tribal' ? ['tribal'] : ['monarchy', 'monarchy', 'republic', 'theocracy']
   const civ = foundCiv(
     world,
     {
@@ -86,9 +87,17 @@ export function uprising(f: Frame, rebels: Army) {
   rebels.morale = 0.8
   parent.legitimacy = Math.max(0, parent.legitimacy - 0.1)
   sign(f, 'peace', parent.id, civ.id)
-  emit(f, 'secession', region.length >= 4 ? 3 : 2, [civ.id, parent.id], seat, `${civ.name} breaks away from ${parent.name}`, {
-    provinces: region.length,
-  })
+  emit(
+    f,
+    'secession',
+    region.length >= 4 ? 3 : 2,
+    [civ.id, parent.id],
+    seat,
+    `${civ.name} breaks away from ${parent.name}`,
+    {
+      provinces: region.length,
+    },
+  )
 }
 
 // splits a civ's land around seats far from the capital. The first group stays with the civ.
@@ -145,9 +154,17 @@ export function shatter(f: Frame, civ: Civ) {
   civ.exhaustion *= 0.5
   civ.crisis = 0
   const names = heirs.map((h) => h.name).join(', ')
-  emit(f, 'collapse', 3, [civ.id, ...heirs.map((h) => h.id)], civ.capital, `${civ.name} collapses. ${names} rise from it`, {
-    states: heirs.length,
-  })
+  emit(
+    f,
+    'collapse',
+    3,
+    [civ.id, ...heirs.map((h) => h.id)],
+    civ.capital,
+    `${civ.name} collapses. ${names} rise from it`,
+    {
+      states: heirs.length,
+    },
+  )
 }
 
 // a rival claimant takes the far half and fights for the rest
@@ -158,7 +175,14 @@ export function civilWar(f: Frame, civ: Civ) {
   if (!rival) return
   rival.government = civ.government
   civ.stability = Math.max(civ.stability, 0.4)
-  emit(f, 'civil_war', 3, [civ.id, rival.id], rival.capital, `${civ.name} splits. ${rival.ruler.name} founds ${rival.name}`)
+  emit(
+    f,
+    'civil_war',
+    3,
+    [civ.id, rival.id],
+    rival.capital,
+    `${civ.name} splits. ${rival.ruler.name} founds ${rival.name}`,
+  )
   declare(f, rival.id, civ.id, 'succession')
 }
 

@@ -51,7 +51,8 @@ export function research(f: Frame) {
       const partner = t.parties[0] === civ.id ? t.parties[1] : t.parties[0]
       if (world.civs[partner].techs.includes(tech.id)) teachers++
     }
-    const base = Math.sqrt(civ.stats.population / 1000) * (balance.scienceBase + balance.scienceShare * f.science[civ.id])
+    const base =
+      Math.sqrt(civ.stats.population / 1000) * (balance.scienceBase + balance.scienceShare * f.science[civ.id])
     const boom = civ.golden > world.tick ? 1.3 : 1
     civ.research.progress +=
       base * (1 + civ.bonus.research) * (1 + 0.35 * Math.min(3, teachers)) * boom * world.config.rules.techSpeed

@@ -38,7 +38,8 @@ function reform(f: Frame, civ: Civ) {
   else if (before === 'monarchy' && n >= 30) civ.government = 'empire'
   else if (before === 'empire' && n < 14) civ.government = 'monarchy'
   if (civ.government === before) return
-  const text = civ.government === 'empire' ? `${civ.name} proclaims an empire` : `${civ.name} becomes a ${civ.government}`
+  const text =
+    civ.government === 'empire' ? `${civ.name} proclaims an empire` : `${civ.name} becomes a ${civ.government}`
   emit(f, 'reform', 2, [civ.id], civ.capital, text)
 }
 

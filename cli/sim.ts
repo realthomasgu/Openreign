@@ -45,7 +45,11 @@ function trace(world: World) {
     wings: world.wings.length,
     warheads: alive.reduce((sum, c) => sum + c.nuclear.warheads, 0),
   }
-  console.log(Object.entries(row).map(([k, v]) => `${k} ${v}`).join('  '))
+  console.log(
+    Object.entries(row)
+      .map(([k, v]) => `${k} ${v}`)
+      .join('  '),
+  )
 }
 
 function run(seed: string) {
@@ -102,7 +106,11 @@ function run(seed: string) {
     strikes: world.strikes,
     winters: count('nuclear_winter'),
   }
-  console.log(Object.entries(summary).map(([k, v]) => `${k} ${v}`).join('  '))
+  console.log(
+    Object.entries(summary)
+      .map(([k, v]) => `${k} ${v}`)
+      .join('  '),
+  )
   console.log(`  ${share.join(', ')}`)
   const least = Number(values.events)
   if (least > 0) {
@@ -114,7 +122,9 @@ function run(seed: string) {
 }
 
 const first = Number(values.seed)
-const runs = Array.from({ length: Number(values.seeds) }, (_, i) => run(String(Number.isNaN(first) ? values.seed : first + i)))
+const runs = Array.from({ length: Number(values.seeds) }, (_, i) =>
+  run(String(Number.isNaN(first) ? values.seed : first + i)),
+)
 if (runs.length > 1) {
   const share = (test: (r: (typeof runs)[number]) => boolean) => `${runs.filter(test).length}/${runs.length}`
   console.log(

@@ -92,7 +92,11 @@ export function plan(f: Frame, civ: Civ): Decision {
     military: 16 + 20 * p.aggression + (fighting ? 30 : pressed ? 12 : 0),
     infrastructure: 30 + 10 * p.greed,
     research: 22 + 12 * p.patience,
-    reserves: 12 + 8 * p.expansionism + (civ.treasury < 0 ? 25 : 0) + (civ.nuclear.programme >= 0 && civ.nuclear.programme < 1 ? 15 : 0),
+    reserves:
+      12 +
+      8 * p.expansionism +
+      (civ.treasury < 0 ? 25 : 0) +
+      (civ.nuclear.programme >= 0 && civ.nuclear.programme < 1 ? 15 : 0),
   }
   if (civ.treasury > 200 + s.revenue * 60) budget.reserves = 2
 
@@ -174,7 +178,8 @@ export function plan(f: Frame, civ: Civ): Decision {
   for (const t of world.treaties) {
     if (t.type !== 'tribute' || t.parties[1] !== civ.id) continue
     const master = world.civs[t.parties[0]]
-    if (master.stats.power < s.power * 0.9 && p.honour < 0.6) offer(2, { type: 'break_treaty', target: master.id, treaty: 'tribute' })
+    if (master.stats.power < s.power * 0.9 && p.honour < 0.6)
+      offer(2, { type: 'break_treaty', target: master.id, treaty: 'tribute' })
   }
 
   const n = civ.nuclear

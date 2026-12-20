@@ -29,7 +29,8 @@ function problems(world: World): string[] {
     const numbers = [civ.treasury, civ.muster, civ.works, civ.research.progress, civ.stats.revenue, civ.stats.power]
     if (numbers.some((n) => !Number.isFinite(n))) bad(`${civ.name} has a broken number: ${numbers}`)
     if (civ.muster < 0 || civ.works < 0) bad(`${civ.name} pools below zero`)
-    if (Math.abs(civ.treasury) > 1000 + Math.abs(civ.stats.revenue) * 45) bad(`${civ.name} treasury ${civ.treasury} out of bounds`)
+    if (Math.abs(civ.treasury) > 1000 + Math.abs(civ.stats.revenue) * 45)
+      bad(`${civ.name} treasury ${civ.treasury} out of bounds`)
     for (const key of ['stability', 'legitimacy', 'exhaustion'] as const) {
       if (!(civ[key] >= 0 && civ[key] <= 1)) bad(`${civ.name} ${key} ${civ[key]}`)
     }
@@ -40,14 +41,16 @@ function problems(world: World): string[] {
   }
   for (const army of world.armies) {
     if (!world.map.cells[army.province]?.land) bad(`army ${army.id} off the land`)
-    if (!(army.strength > 0) || !(army.morale >= 0 && army.morale <= 1)) bad(`army ${army.id} strength or morale broken`)
+    if (!(army.strength > 0) || !(army.morale >= 0 && army.morale <= 1))
+      bad(`army ${army.id} strength or morale broken`)
     if (army.owner >= 0 ? !alive(army.owner) : !alive(army.against)) bad(`army ${army.id} has no living master`)
   }
   for (const wing of world.wings) {
     if (!alive(wing.owner) || provinces[wing.base].owner !== wing.owner) bad(`wing ${wing.id} has no base`)
   }
   for (const t of world.treaties) {
-    if (!alive(t.parties[0]) || !alive(t.parties[1]) || t.parties[0] === t.parties[1]) bad(`treaty ${t.id} has a missing party`)
+    if (!alive(t.parties[0]) || !alive(t.parties[1]) || t.parties[0] === t.parties[1])
+      bad(`treaty ${t.id} has a missing party`)
   }
   for (const war of world.wars) {
     if (war.attackers.length === 0 || war.defenders.length === 0) bad(`${war.name} has an empty side`)
@@ -86,13 +89,21 @@ test('a saved world resumes on the same path', () => {
 
 test('a decision log replays to the same world', () => {
   const log = {
-    40: [{ civ: 0, budget: { military: 70, infrastructure: 10, research: 10, reserves: 10 }, actions: [{ type: 'declare_war' as const, target: 1 }] }],
+    40: [
+      {
+        civ: 0,
+        budget: { military: 70, infrastructure: 10, research: 10, reserves: 10 },
+        actions: [{ type: 'declare_war' as const, target: 1 }],
+      },
+    ],
     44: [{ civ: 1, actions: [{ type: 'sue_for_peace' as const, target: 0 }], message: 'Enough blood.' }],
   }
   const [a, b] = [makeWorld('replay'), makeWorld('replay')]
   const [first] = [run(a, 40, undefined, log), run(b, 40, undefined, log)]
   expect(worldHash(a)).toBe(worldHash(b))
-  expect(first.events.some((e) => e.type === 'war' && e.tick === 40 && e.actors[0] === 0 && e.actors[1] === 1)).toBe(true)
+  expect(first.events.some((e) => e.type === 'war' && e.tick === 40 && e.actors[0] === 0 && e.actors[1] === 1)).toBe(
+    true,
+  )
   const plain = makeWorld('replay')
   run(plain, 40)
   expect(worldHash(plain)).not.toBe(worldHash(a))
@@ -135,6 +146,10 @@ test('state stays sound through war, collapse and the bomb', () => {
   }
   for (const seed of ['a', 'b', 'c']) run(makeWorld(seed), 500, check)
   for (const seed of ['d', 'e']) run(makeWorld(seed, { startEra: 5 }), 350, check)
-  run(makeWorld('f', { startEra: 6, shocks: 3, rebellion: 2 }, { civs: 16, provinces: 300, mapSize: 'small' }), 200, check)
+  run(
+    makeWorld('f', { startEra: 6, shocks: 3, rebellion: 2 }, { civs: 16, provinces: 300, mapSize: 'small' }),
+    200,
+    check,
+  )
   expect(found).toEqual([])
 })

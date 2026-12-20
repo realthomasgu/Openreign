@@ -6,8 +6,7 @@ import { take } from './territory.ts'
 
 export function warBetween(world: World, a: number, b: number): War | undefined {
   return world.wars.find(
-    (w) =>
-      (w.attackers.includes(a) && w.defenders.includes(b)) || (w.attackers.includes(b) && w.defenders.includes(a)),
+    (w) => (w.attackers.includes(a) && w.defenders.includes(b)) || (w.attackers.includes(b) && w.defenders.includes(a)),
   )
 }
 
@@ -35,9 +34,17 @@ function enlist(f: Frame, war: War, civ: number, side: number[]) {
   side.push(civ)
   world.civs[civ].council.alarm = true
   f.stale = true
-  emit(f, 'war', 1, [civ, side[0]], -1, `${world.civs[civ].name} joins ${world.civs[side[0]].name} in the ${war.name}`, {
-    war: war.id,
-  })
+  emit(
+    f,
+    'war',
+    1,
+    [civ, side[0]],
+    -1,
+    `${world.civs[civ].name} joins ${world.civs[side[0]].name} in the ${war.name}`,
+    {
+      war: war.id,
+    },
+  )
 }
 
 // allies answer the call, or break their word

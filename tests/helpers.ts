@@ -4,7 +4,11 @@ import { step } from '../src/engine/step.ts'
 import type { Decision, World } from '../src/engine/types.ts'
 import { generateWorld } from '../src/worldgen/index.ts'
 
-export function makeWorld(seed: string, rules: Partial<typeof defaultRules> = {}, config: Partial<WorldConfig> = {}): World {
+export function makeWorld(
+  seed: string,
+  rules: Partial<typeof defaultRules> = {},
+  config: Partial<WorldConfig> = {},
+): World {
   return generateWorld({ ...defaultConfig, ...config, seed, rules: { ...defaultRules, ...rules } })
 }
 

@@ -105,7 +105,14 @@ function fight(f: Frame, id: number, group: Army[]) {
   const [won, lost] = [winners[0], losers[0]]
   if (lost.owner < 0) {
     p.unrest = Math.min(p.unrest, 0.15)
-    emit(f, 'revolt', 0, [won.owner], id, `${world.civs[won.owner].name} puts down the rising in ${world.map.cells[id].name}`)
+    emit(
+      f,
+      'revolt',
+      0,
+      [won.owner],
+      id,
+      `${world.civs[won.owner].name} puts down the rising in ${world.map.cells[id].name}`,
+    )
     return
   }
   if (won.owner < 0) return
@@ -113,10 +120,18 @@ function fight(f: Frame, id: number, group: Army[]) {
   if (war) bump(f, war, won.owner, 4)
   if (before < 400) return
   const [victor, beaten] = [world.civs[won.owner], world.civs[lost.owner]]
-  emit(f, 'battle', 1, [won.owner, lost.owner], id, `${victor.name} defeats ${beaten.name} at ${world.map.cells[id].name}`, {
-    war: war ? war.id : -1,
-    men: before,
-  })
+  emit(
+    f,
+    'battle',
+    1,
+    [won.owner, lost.owner],
+    id,
+    `${victor.name} defeats ${beaten.name} at ${world.map.cells[id].name}`,
+    {
+      war: war ? war.id : -1,
+      men: before,
+    },
+  )
 }
 
 export function battles(f: Frame) {
@@ -172,7 +187,9 @@ export function sieges(f: Frame) {
     p.unrest = Math.min(1, p.unrest + 0.1)
     owner.council.alarm = true
     if (war) bump(f, war, taker.id, seat ? 12 : 3)
-    const text = seat ? `${taker.name} captures ${place}, seat of ${owner.name}` : `${taker.name} takes ${place} from ${owner.name}`
+    const text = seat
+      ? `${taker.name} captures ${place}, seat of ${owner.name}`
+      : `${taker.name} takes ${place} from ${owner.name}`
     emit(f, 'siege', seat ? 2 : 1, [taker.id, p.owner], id, text, { war: war ? war.id : -1 })
   }
   for (const id of world.map.land) {

@@ -72,11 +72,14 @@ export function shocks(f: Frame) {
   }
 
   if (rng.chance(0.02 * k)) {
-    const id = spot((c) => (cells[c].biome === 'hills' || cells[c].biome === 'mountains') && world.provinces[c].owner >= 0)
+    const id = spot(
+      (c) => (cells[c].biome === 'hills' || cells[c].biome === 'mountains') && world.provinces[c].owner >= 0,
+    )
     if (id >= 0) {
       const p = world.provinces[id]
       p.population = Math.round(p.population * 0.9)
-      for (const kind of ['farms', 'roads', 'markets', 'forts'] as const) p.buildings[kind] = Math.max(0, p.buildings[kind] - 1)
+      for (const kind of ['farms', 'roads', 'markets', 'forts'] as const)
+        p.buildings[kind] = Math.max(0, p.buildings[kind] - 1)
       emit(f, 'earthquake', 1, [p.owner], id, `An earthquake levels ${cells[id].name}`)
     }
   }
@@ -88,7 +91,14 @@ export function shocks(f: Frame) {
       if (civ.government === 'theocracy' || civ.personality.piety > 0.5) {
         civ.legitimacy = Math.min(0.95, civ.legitimacy + 0.2)
         civ.stability = Math.min(1, civ.stability + 0.1)
-        emit(f, 'prophet', 2, [civ.id], id, `A prophet rises in ${cells[id].name} and blesses the rule of ${civ.ruler.name}`)
+        emit(
+          f,
+          'prophet',
+          2,
+          [civ.id],
+          id,
+          `A prophet rises in ${cells[id].name} and blesses the rule of ${civ.ruler.name}`,
+        )
       } else {
         for (const n of around(f, id, 2)) {
           const p = world.provinces[n]
@@ -101,7 +111,12 @@ export function shocks(f: Frame) {
 
   for (const civ of world.civs) {
     if (!civ.alive) continue
-    if (rng.chance(0.004 * k) && civ.stability > 0.6 && civ.golden <= world.tick && warsOf(world, civ.id).length === 0) {
+    if (
+      rng.chance(0.004 * k) &&
+      civ.stability > 0.6 &&
+      civ.golden <= world.tick &&
+      warsOf(world, civ.id).length === 0
+    ) {
       civ.golden = world.tick + 80 + rng.int(80)
       emit(f, 'golden_age', 2, [civ.id], civ.capital, `${civ.name} enters a golden age`)
     }

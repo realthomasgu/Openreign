@@ -1,7 +1,14 @@
 import type { StepResult } from './step.ts'
 import type { Event, World } from './types.ts'
 
-export type CivRecord = { id: number; provinces: number; population: number; army: number; treasury: number; techs: number }
+export type CivRecord = {
+  id: number
+  provinces: number
+  population: number
+  army: number
+  treasury: number
+  techs: number
+}
 
 // owners follow map.land order
 export type Snapshot = { tick: number; owners: number[]; civs: CivRecord[] }

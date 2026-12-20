@@ -200,7 +200,13 @@ function command(f: Frame, civ: Civ, mine: Army[], fighting: boolean) {
     }
     let path = worn ? null : route(f, army.province, (id) => open(f, civ.id, id) && beatable(id), wanted, 14)
     if (!path && !atHome(f, civ.id, army.province)) {
-      path = route(f, army.province, (id) => open(f, civ.id, id), (id) => atHome(f, civ.id, id) && !threat.has(id), 20)
+      path = route(
+        f,
+        army.province,
+        (id) => open(f, civ.id, id),
+        (id) => atHome(f, civ.id, id) && !threat.has(id),
+        20,
+      )
     }
     army.path = path ?? []
   }
@@ -218,7 +224,8 @@ function garrison(f: Frame, civ: Civ, mine: Army[]) {
     if (post === undefined || army.province === post) return
     const own = (id: number) => world.provinces[id].owner >= 0 && friendly(f, civ.id, world.provinces[id].owner)
     const there = (id: number) => id === post
-    army.path = route(f, army.province, own, there, 30) ?? route(f, army.province, (id) => open(f, civ.id, id), there, 30) ?? []
+    army.path =
+      route(f, army.province, own, there, 30) ?? route(f, army.province, (id) => open(f, civ.id, id), there, 30) ?? []
   })
 }
 
@@ -233,7 +240,8 @@ function nukes(f: Frame, civ: Civ) {
     const theirs = enemies.reduce((sum, id) => sum + world.civs[id].nuclear.warheads, 0)
     const cornered = world.provinces[civ.capital].occupier >= 0 || civ.stats.occupied > civ.stats.provinces * 0.4
     let go = war.nuclear
-    if (!go && n.doctrine === 'first_strike') go = theirs === 0 ? view < 15 : n.warheads >= theirs * 3 && civ.personality.risk > 0.5
+    if (!go && n.doctrine === 'first_strike')
+      go = theirs === 0 ? view < 15 : n.warheads >= theirs * 3 && civ.personality.risk > 0.5
     if (!go && n.doctrine === 'retaliate') go = cornered
     if (!go) continue
     const targets = enemies

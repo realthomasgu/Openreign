@@ -46,8 +46,24 @@ export function respond(f: Frame, proposal: Proposal, accept: boolean) {
     emit(f, 'tribute', 1, [from, to], -1, `${B.name} agrees to pay tribute to ${A.name}`, data)
   } else if (type === 'coalition') {
     const foe = world.civs[proposal.against].name
-    emit(f, 'treaty', 2, [from, to, proposal.against], -1, `${A.name} and ${B.name} form a coalition against ${foe}`, data)
+    emit(
+      f,
+      'treaty',
+      2,
+      [from, to, proposal.against],
+      -1,
+      `${A.name} and ${B.name} form a coalition against ${foe}`,
+      data,
+    )
   } else {
-    emit(f, 'treaty', type === 'alliance' ? 2 : 1, [from, to], -1, `${A.name} and ${B.name} sign a ${treatyNames[type]}`, data)
+    emit(
+      f,
+      'treaty',
+      type === 'alliance' ? 2 : 1,
+      [from, to],
+      -1,
+      `${A.name} and ${B.name} sign a ${treatyNames[type]}`,
+      data,
+    )
   }
 }

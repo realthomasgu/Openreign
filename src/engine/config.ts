@@ -69,7 +69,15 @@ export const mapSizes: Record<MapSize, { width: number; height: number }> = {
   large: { width: 2240, height: 1400 },
 }
 
-export const eras = ['Bronze Age', 'Iron Age', 'Classical Age', 'Middle Ages', 'Industrial Age', 'Modern Age', 'Atomic Age']
+export const eras = [
+  'Bronze Age',
+  'Iron Age',
+  'Classical Age',
+  'Middle Ages',
+  'Industrial Age',
+  'Modern Age',
+  'Atomic Age',
+]
 
 export const balance = {
   maxCivs: 20,

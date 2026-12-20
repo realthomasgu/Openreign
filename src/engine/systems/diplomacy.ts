@@ -59,7 +59,13 @@ export function sign(f: Frame, type: TreatyType, a: number, b: number, against =
   world.treaties = world.treaties.filter((t) => !(t.type === type && t.parties.includes(a) && t.parties.includes(b)))
   let span = 0
   if (type === 'trade') {
-    const way = route(f, world.civs[a].capital, () => true, (id) => id === world.civs[b].capital, 60)
+    const way = route(
+      f,
+      world.civs[a].capital,
+      () => true,
+      (id) => id === world.civs[b].capital,
+      60,
+    )
     span = way ? way.length : 40
   }
   const treaty: Treaty = {
@@ -118,7 +124,14 @@ export function upkeep(f: Frame) {
     if (t.end < 0 || tick < t.end) continue
     scrap(f, t)
     const [a, b] = t.parties
-    emit(f, 'treaty', 0, [a, b], -1, `The ${treatyNames[t.type]} between ${world.civs[a].name} and ${world.civs[b].name} lapses`)
+    emit(
+      f,
+      'treaty',
+      0,
+      [a, b],
+      -1,
+      `The ${treatyNames[t.type]} between ${world.civs[a].name} and ${world.civs[b].name} lapses`,
+    )
   }
   world.proposals = world.proposals.filter((p) => tick - p.tick < 12)
 
