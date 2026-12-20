@@ -1,0 +1,31 @@
+import type { Provider } from '../provider.ts'
+
+export function openaiCompatible(base: string, key: string, model: string): Provider {
+  const url = `${base.trim().replace(/\/+$/, '')}/chat/completions`
+  return {
+    serial: false,
+    async complete({ system, user, schema, maxTokens, signal }) {
+      const res = await fetch(url, {
+        method: 'POST',
+        signal,
+        headers: {
+          'Content-Type': 'application/json',
+          ...(key ? { Authorization: `Bearer ${key.trim()}` } : {}),
+        },
+        body: JSON.stringify({
+          model: model.trim(),
+          messages: [
+            { role: 'system', content: system },
+            { role: 'user', content: user },
+          ],
+          max_tokens: maxTokens,
+          temperature: 0.7,
+          response_format: { type: 'json_schema', json_schema: { name: 'council', schema } },
+        }),
+      })
+      if (!res.ok) throw new Error(`${res.status} ${(await res.text()).slice(0, 160)}`)
+      const body = await res.json()
+      return String(body.choices?.[0]?.message?.content ?? '')
+    },
+  }
+}

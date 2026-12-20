@@ -1,0 +1,53 @@
+import type { MLCEngineInterface } from '@mlc-ai/web-llm'
+import type { Provider } from '../provider.ts'
+
+export const webllmModels = [
+  { id: 'Qwen2.5-1.5B-Instruct-q4f16_1-MLC', label: 'Qwen 2.5 1.5B', size: '1.6 GB' },
+  { id: 'Qwen2.5-3B-Instruct-q4f16_1-MLC', label: 'Qwen 2.5 3B', size: '2.5 GB' },
+  { id: 'Llama-3.2-3B-Instruct-q4f16_1-MLC', label: 'Llama 3.2 3B', size: '2.3 GB' },
+  { id: 'Qwen3-1.7B-q4f16_1-MLC', label: 'Qwen 3 1.7B', size: '2.0 GB' },
+  { id: 'Qwen3-4B-q4f16_1-MLC', label: 'Qwen 3 4B', size: '3.4 GB' },
+]
+
+export function hasWebGpu(): boolean {
+  return 'gpu' in navigator
+}
+
+let loaded: { model: string; engine: Promise<MLCEngineInterface> } | null = null
+
+// loads in its own worker. The browser caches the weights after the first visit.
+export function loadWebllm(model: string, progress: (share: number) => void): Promise<MLCEngineInterface> {
+  if (loaded?.model === model) return loaded.engine
+  const old = loaded
+  const engine = (async () => {
+    if (old) await (await old.engine.catch(() => null))?.unload()
+    const { CreateWebWorkerMLCEngine } = await import('@mlc-ai/web-llm')
+    const worker = new Worker(new URL('./webllmWorker.ts', import.meta.url), { type: 'module' })
+    return CreateWebWorkerMLCEngine(worker, model, { initProgressCallback: (r) => progress(r.progress) })
+  })()
+  loaded = { model, engine }
+  engine.catch(() => {
+    if (loaded?.engine === engine) loaded = null
+  })
+  return engine
+}
+
+export function webllm(model: string, progress: (share: number) => void): Provider {
+  return {
+    serial: true,
+    async complete({ system, user, schema, maxTokens }) {
+      const engine = await loadWebllm(model, progress)
+      const reply = await engine.chat.completions.create({
+        messages: [
+          { role: 'system', content: system },
+          { role: 'user', content: user },
+        ],
+        max_tokens: maxTokens,
+        temperature: 0.7,
+        response_format: { type: 'json_object', schema: JSON.stringify(schema) },
+        extra_body: { enable_thinking: false },
+      })
+      return reply.choices[0]?.message.content ?? ''
+    },
+  }
+}
