@@ -63,3 +63,12 @@ export function webllm(model: string, progress: (share: number) => void): Provid
     },
   }
 }
+
+// weights live in IndexedDB, older visits may have used the Cache API
+export async function forgetModels() {
+  const old = loaded
+  loaded = null
+  await (await old?.engine.catch(() => null))?.unload()
+  for (const name of ['webllm/config', 'webllm/model', 'webllm/wasm']) indexedDB.deleteDatabase(name)
+  for (const key of await caches.keys()) if (key.startsWith('webllm')) await caches.delete(key)
+}

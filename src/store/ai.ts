@@ -2,7 +2,7 @@ import { create } from 'zustand'
 import { type Provider, inBrowser } from '../ai/provider.ts'
 import { chromePrompt, chromeReady } from '../ai/providers/chromePrompt.ts'
 import { openaiCompatible } from '../ai/providers/openaiCompatible.ts'
-import { loadWebllm, webllm, webllmModels } from '../ai/providers/webllm.ts'
+import { forgetModels, loadWebllm, webllm, webllmModels } from '../ai/providers/webllm.ts'
 import type { Pacing, Rule } from '../worker/protocol.ts'
 
 export type Connection = 'regent' | 'webllm' | 'chrome' | 'openrouter' | 'custom'
@@ -25,6 +25,8 @@ type Settings = {
   customModel: string
   pacing: Pacing
   prompt: string
+  // the reader agreed to a download on a phone or a metered line
+  modelConsent: boolean
 }
 
 type Ai = Settings & {
@@ -34,6 +36,8 @@ type Ai = Settings & {
   chrome: boolean
   busy: number[]
   error: string
+  // a download waits for the reader's yes
+  asking: boolean
 }
 
 const storeKey = 'openreign.ai'
@@ -48,6 +52,7 @@ const defaults: Settings = {
   customModel: 'qwen2.5:3b',
   pacing: 'adaptive',
   prompt: '',
+  modelConsent: false,
 }
 
 function saved(): Partial<Settings> {
@@ -66,6 +71,7 @@ export const useAi = create<Ai>(() => ({
   chrome: false,
   busy: [],
   error: '',
+  asking: false,
 }))
 
 useAi.subscribe((s) => {
@@ -115,9 +121,24 @@ export function providerFor(ai: string): Provider | null {
   return null
 }
 
+type Line = { saveData?: boolean; type?: string; effectiveType?: string }
+
+// phones and metered lines get asked before a download of a gigabyte or more
+function costly(): boolean {
+  const line = (navigator as Navigator & { connection?: Line }).connection
+  const metered = line?.saveData || line?.type === 'cellular' || /2g|3g/.test(line?.effectiveType ?? '')
+  const phone = matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 820
+  return Boolean(metered || phone)
+}
+
 function loadModel() {
-  const model = useAi.getState().webllmModel
-  useAi.setState({ progress: 0, error: '' })
+  const s = useAi.getState()
+  if (!s.modelConsent && costly()) {
+    useAi.setState({ asking: true })
+    return
+  }
+  const model = s.webllmModel
+  useAi.setState({ progress: 0, error: '', asking: false })
   loadWebllm(model, progress).then(
     () => {
       if (useAi.getState().webllmModel === model) useAi.setState({ loaded: model, progress: null })
@@ -133,8 +154,17 @@ function wantsModel(s: Ai): boolean {
   return (s.rule === 'webllm' || named.includes('webllm')) && s.loaded !== s.webllmModel && s.progress === null
 }
 
+export function allowDownload() {
+  useAi.setState({ modelConsent: true, asking: false })
+  if (wantsModel(useAi.getState())) loadModel()
+}
+
+export function refuseDownload() {
+  useAi.setState({ rule: 'regent', asking: false })
+}
+
 export function configure(patch: Partial<Settings>) {
-  useAi.setState({ ...patch, error: '' })
+  useAi.setState({ ...patch, error: '', asking: false })
   if ((patch.rule || patch.webllmModel) && wantsModel(useAi.getState())) loadModel()
 }
 
@@ -150,4 +180,10 @@ export function setBusy(civ: number, on: boolean) {
 export function initAi() {
   chromeReady().then((chrome) => useAi.setState({ chrome }))
   if (wantsModel(useAi.getState())) loadModel()
+}
+
+// regents take over until the model downloads again
+export async function deleteModels() {
+  useAi.setState({ loaded: '', progress: null })
+  await forgetModels()
 }

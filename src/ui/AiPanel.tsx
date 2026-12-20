@@ -1,17 +1,38 @@
 import { useState } from 'react'
 import { signInWithOpenRouter } from '../ai/providers/openrouterAuth.ts'
 import { hasWebGpu, webllmModels } from '../ai/providers/webllm.ts'
-import { type Connection, configure, connections, isReady, useAi } from '../store/ai.ts'
+import { type Connection, allowDownload, configure, connections, isReady, refuseDownload, useAi } from '../store/ai.ts'
 import { useSim } from '../store/sim.ts'
 import { field } from './parts.tsx'
 
 const label = 'mt-2 block text-[10px] tracking-wider text-ink/60 uppercase'
+
+function Consent() {
+  const model = useAi((s) => webllmModels.find((m) => m.id === s.webllmModel))
+  return (
+    <div className="mb-2 border border-alarm p-2">
+      <p>
+        The in-browser model weighs {model?.size ?? 'over a gigabyte'}. You look to be on a phone or a metered connection,
+        so Openreign waits for your word before it downloads anything.
+      </p>
+      <div className="mt-1.5 flex gap-1.5">
+        <button type="button" onClick={allowDownload} className="border border-ink/50 px-2 py-0.5 hover:bg-ink hover:text-paper">
+          Download it
+        </button>
+        <button type="button" onClick={refuseDownload} className="border border-ink/50 px-2 py-0.5 hover:bg-ink/10">
+          Keep the regents
+        </button>
+      </div>
+    </div>
+  )
+}
 
 function Status() {
   const s = useAi()
   const held = useSim((x) => x.held)
   const world = useSim((x) => x.world)
   if (s.error && s.rule !== 'regent') return <span className="text-alarm">Model error</span>
+  if (s.asking) return <span className="text-alarm">Download the model?</span>
   if (s.progress !== null) return <span>Loading model {Math.round(s.progress * 100)}%</span>
   if (held) return <span>Waiting on a council</span>
   if (s.busy.length === 1 && world) return <span>Council of {world.civs[s.busy[0]]?.name}</span>
@@ -20,7 +41,7 @@ function Status() {
   return <span>{connections.find((c) => c.id === s.rule)?.label}</span>
 }
 
-export function Settings({ inline = false }: { inline?: boolean }) {
+export function AiSettings({ inline = false }: { inline?: boolean }) {
   const s = useAi()
   const [signing, setSigning] = useState(false)
 
@@ -40,10 +61,11 @@ export function Settings({ inline = false }: { inline?: boolean }) {
       className={
         inline
           ? 'text-xs'
-          : 'absolute top-full right-0 z-20 mt-1 w-80 border border-ink/50 bg-paper p-3 text-xs shadow-[2px_2px_0_rgba(42,38,32,0.25)]'
+          : 'absolute top-full right-0 z-20 mt-1 w-80 max-w-[calc(100vw-1rem)] border border-ink/50 bg-paper p-3 text-xs shadow-[2px_2px_0_rgba(42,38,32,0.25)]'
       }
     >
-      <p className="font-serif text-sm">Who rules the realms</p>
+      {s.asking && <Consent />}
+      {!inline && <p className="font-serif text-sm">Who rules the realms</p>}
       <div className="mt-1.5 flex flex-col gap-0.5">
         {connections.map((c) => (
           <label key={c.id} className="flex items-center gap-2">
@@ -175,7 +197,7 @@ export function AiChip() {
       >
         <Status />
       </button>
-      {open && <Settings />}
+      {open && <AiSettings />}
     </div>
   )
 }
