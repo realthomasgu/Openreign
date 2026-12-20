@@ -64,6 +64,7 @@ export function declare(f: Frame, a: number, b: number, cause = 'conquest'): boo
   if (a === b || !A?.alive || !B?.alive || hostile(f, a, b)) return false
   const lord = overlordOf(world, a)
   if (lord >= 0 && lord !== b) return false
+  if (lord === b) cause = 'independence'
   if (warsOf(world, a).some((w) => w.attackers.includes(b) || w.defenders.includes(b))) return false
 
   for (const t of [...world.treaties]) {
@@ -167,6 +168,30 @@ export function settle(f: Frame, war: War) {
     sign(f, 'tribute', victor.id, beaten.id)
     emit(f, 'tribute', 1, [victor.id, beaten.id], -1, `${beaten.name} pays tribute to ${victor.name}`)
   }
+}
+
+// one member makes its own peace and goes home
+export function withdraw(f: Frame, war: War, civ: number) {
+  const { world } = f
+  const mine = war.attackers.includes(civ) ? war.attackers : war.defenders
+  const theirs = mine === war.attackers ? war.defenders : war.attackers
+  if (mine.length < 2) {
+    settle(f, war)
+    return
+  }
+  if (mine === war.attackers) war.attackers = mine.filter((c) => c !== civ)
+  else war.defenders = mine.filter((c) => c !== civ)
+  f.stale = true
+  for (const foe of theirs) sign(f, 'peace', civ, foe)
+  for (const p of world.provinces) {
+    if (p.occupier < 0 || p.owner < 0) continue
+    if ((p.occupier === civ && theirs.includes(p.owner)) || (p.owner === civ && theirs.includes(p.occupier))) {
+      p.occupier = -1
+      p.siege = 0
+    }
+  }
+  for (const army of world.armies) if (army.owner === civ) army.path = []
+  emit(f, 'peace', 1, [civ, theirs[0]], -1, `${world.civs[civ].name} leaves the ${war.name}`, { war: war.id })
 }
 
 export function die(f: Frame, civ: Civ, text: string) {
