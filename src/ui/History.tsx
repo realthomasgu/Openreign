@@ -3,9 +3,12 @@ import { type Reign, type Snapshot, snapshot } from '../engine/history.ts'
 import type { Event, World } from '../engine/types.ts'
 import { type WarRecord, warRecords, worldAt } from '../store/chronicle.ts'
 import { useSim } from '../store/sim.ts'
+import { Charts } from './Charts.tsx'
 import { Search, Timeline } from './Chronicle.tsx'
 import { yearOf } from './format.ts'
 import { type Focus, HistoryMap } from './HistoryMap.tsx'
+import { Realms } from './RealmPages.tsx'
+import { Wars } from './WarPages.tsx'
 
 // what each tab gets
 export type Past = {
@@ -24,7 +27,7 @@ export type Past = {
   goTo: (tick: number, cell?: number) => void
 }
 
-const tabs = { Timeline, Search }
+const tabs = { Timeline, Realms, Wars, Charts, Search }
 type Tab = keyof typeof tabs
 
 const button = 'border-l border-ink/30 px-2 py-1 first:border-l-0 hover:bg-ink/10'
@@ -119,11 +122,11 @@ export function History({ onClose }: { onClose: () => void }) {
     setCiv,
     openCiv(id) {
       setCiv(id)
-      setTab('Timeline')
+      setTab('Realms')
     },
     openWar(id) {
       setWar(id)
-      setTab('Timeline')
+      setTab('Wars')
     },
     goTo,
   }
@@ -193,6 +196,8 @@ export function History({ onClose }: { onClose: () => void }) {
                 key={t}
                 type="button"
                 onClick={() => {
+                  if (t === tab && t === 'Wars') setWar(-1)
+                  if (t === tab && t === 'Realms') setCiv(-1)
                   setTab(t)
                 }}
                 className={`flex-1 ${button} ${tab === t ? on : ''}`}
