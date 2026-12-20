@@ -100,7 +100,7 @@ export function air(f: Frame) {
     if (kinds.length === 0) continue
     p.buildings[kinds[0]]--
     if (kinds[0] === 'forts') {
-      emit(f, 'air', 1, [wing.owner, p.owner], target.id, `${civ.name} bombers break the forts of ${world.map.cells[target.id].name}`)
+      emit(f, 'air', 0, [wing.owner, p.owner], target.id, `${civ.name} bombers break the forts of ${world.map.cells[target.id].name}`)
     }
   }
   world.wings = world.wings.filter((w) => w.strength > 5)

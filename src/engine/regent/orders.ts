@@ -250,6 +250,8 @@ export function regent(f: Frame) {
   for (const civ of world.civs) {
     if (!civ.alive) continue
     answer(f, civ)
+    // accepting a lost succession war ends the civ
+    if (!civ.alive) continue
     const fighting = warsOf(world, civ.id).length > 0
     const mine = world.armies.filter((a) => a.owner === civ.id)
     recruit(f, civ, mine, fighting)

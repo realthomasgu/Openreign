@@ -59,14 +59,34 @@ function reindex(f: Frame) {
   const { world } = f
   const held: number[][] = world.civs.map(() => [])
   const near = world.civs.map(() => new Set<number>())
+  // civs count as neighbours across up to four provinces of unclaimed land
+  const reach = new Map<number, number>()
+  const edge: number[] = []
   for (const id of world.map.land) {
     const owner = world.provinces[id].owner
     if (owner < 0) continue
     held[owner].push(id)
-    for (const n of f.links[id]) {
-      const other = world.provinces[n].owner
-      if (other >= 0 && other !== owner) near[owner].add(other)
+    reach.set(id, owner)
+    edge.push(id)
+  }
+  let ring = edge
+  for (let depth = 0; depth < 3; depth++) {
+    const next: number[] = []
+    for (const id of ring) {
+      const owner = reach.get(id)!
+      for (const n of f.links[id]) {
+        const other = reach.get(n)
+        if (other === undefined) {
+          if (depth === 2) continue
+          reach.set(n, owner)
+          next.push(n)
+        } else if (other !== owner) {
+          near[owner].add(other)
+          near[other].add(owner)
+        }
+      }
     }
+    ring = next
   }
   f.held = held
   f.near = near.map((set) => [...set].sort((a, b) => a - b))

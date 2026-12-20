@@ -72,7 +72,7 @@ export const mapSizes: Record<MapSize, { width: number; height: number }> = {
 export const eras = ['Bronze Age', 'Iron Age', 'Classical Age', 'Middle Ages', 'Industrial Age', 'Modern Age', 'Atomic Age']
 
 export const balance = {
-  maxCivs: 24,
+  maxCivs: 20,
 
   gold: 10,
   foodPerYield: 1500,
@@ -93,7 +93,7 @@ export const balance = {
   colonyCost: 60,
   colonyGap: 10,
 
-  techCost: [6200, 9700, 12600, 18700, 14400, 5900, 9000],
+  techCost: [4200, 10500, 14500, 19500, 14400, 5900, 9000],
   techPerProvince: 0.02,
   scienceBase: 0.4,
   scienceShare: 2.4,
@@ -126,7 +126,7 @@ export const balance = {
 }
 
 export const governments = {
-  tribal: { admin: 16, stability: 0, crisis: 0.12 },
+  tribal: { admin: 20, stability: 0, crisis: 0.12 },
   monarchy: { admin: 30, stability: 0.05, crisis: 0.08 },
   republic: { admin: 26, stability: 0.08, crisis: 0.02 },
   theocracy: { admin: 26, stability: 0.1, crisis: 0.05 },

@@ -23,8 +23,8 @@ function appetite(f: Frame, civ: Civ, target: Civ, landHungry: boolean): number 
   const ratio = backed(f, civ) / Math.max(1, backed(f, target))
   if (ratio < 0.9 - 0.3 * p.risk) return -9
   const stance = civ.policy.stances[target.id]
-  let want = 1.2 * p.aggression + (landHungry ? 0.5 * p.expansionism : 0) - relation(civ, target.id).opinion / 120
-  want += Math.min(1.2, (ratio - 1) * 0.6)
+  let want = 0.2 + 1.4 * p.aggression + (landHungry ? 0.6 * p.expansionism : 0) - relation(civ, target.id).opinion / 120
+  want += Math.min(0.8, (ratio - 1) * 0.4)
   if (target.culture !== civ.culture) want += 0.3 * p.xenophobia
   if (target.stability < 0.35) want += 0.4
   if (warsOf(world, target.id).length > 0) want += 0.35
@@ -124,6 +124,8 @@ export function plan(f: Frame, civ: Civ): Decision {
     let best: Civ | null = null
     let bestWant: number = balance.warWant
     for (const n of neighbours) {
+      // young states get a few years to find their feet
+      if (n.founded > world.tick - 60) continue
       const want = appetite(f, civ, n, !freeLand) + f.rng.range(-0.25, 0.25)
       if (want > bestWant) {
         best = n
@@ -142,7 +144,7 @@ export function plan(f: Frame, civ: Civ): Decision {
     if (!treatyOf(world, civ.id, n.id, 'trade') && r.opinion > -15 && stance !== 'enemy') {
       offer(1 + p.greed, { type: 'propose_treaty', target: n.id, treaty: 'trade' })
     }
-    if (ratio > 1.3 && !treatyOf(world, civ.id, n.id, 'non_aggression') && r.opinion > -40) {
+    if (ratio > 1.3 && p.aggression < 0.6 && !treatyOf(world, civ.id, n.id, 'non_aggression') && r.opinion > -40) {
       offer(1.6 - p.risk, { type: 'propose_treaty', target: n.id, treaty: 'non_aggression' })
     }
     if (threat && n !== threat && !cold && r.opinion > 10 && !treatyOf(world, civ.id, n.id, 'coalition')) {

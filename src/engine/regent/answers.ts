@@ -16,7 +16,7 @@ function wants(f: Frame, civ: Civ, p: Proposal): boolean {
     case 'trade':
       return r.opinion > -15 && stance !== 'enemy'
     case 'non_aggression':
-      return ratio > 1.3 || (r.opinion > 0 && !cold)
+      return ratio > 1.3 || (r.opinion > 10 && !cold && me.aggression < 0.6)
     case 'alliance':
       return r.opinion > 20 && r.trust > 30 && !cold
     case 'coalition': {

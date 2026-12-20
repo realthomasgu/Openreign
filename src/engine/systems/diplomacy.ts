@@ -34,7 +34,7 @@ export const treatyNames: Record<TreatyType, string> = {
 // years in force, 0 for no end date
 const terms: Record<TreatyType, number> = {
   trade: 0,
-  non_aggression: 20,
+  non_aggression: 15,
   alliance: 30,
   coalition: 15,
   vassalage: 0,

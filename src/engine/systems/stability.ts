@@ -21,7 +21,7 @@ export function stability(f: Frame) {
     const s = civ.stats
     const overload = clamp(s.load / s.capacity - 1, 0, 2)
     const shared = 0.06 + 0.12 * Math.min(1.5, overload) + (civ.policy.tax - 0.3) * 0.8 + (1 - civ.stability) * 0.3 +
-      civ.exhaustion * 0.2 - (civ.golden > tick ? 0.1 : 0)
+      civ.exhaustion * 0.1 - (civ.golden > tick ? 0.1 : 0)
     let sum = 0
     for (const id of land) {
       const p = world.provinces[id]
@@ -50,7 +50,7 @@ export function stability(f: Frame) {
       for (const n of [id, ...f.links[id]]) {
         const q = world.provinces[n]
         if (q.owner !== civ.id || (n !== id && q.unrest < 0.4)) continue
-        const joined = Math.round(q.population * 0.06 * (0.5 + q.unrest))
+        const joined = Math.round(q.population * 0.05 * (0.5 + q.unrest))
         q.population -= joined
         rebels += joined
       }
