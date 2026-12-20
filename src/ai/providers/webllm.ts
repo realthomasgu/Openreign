@@ -22,12 +22,20 @@ export function loadWebllm(model: string, progress: (share: number) => void): Pr
   const engine = (async () => {
     if (old) await (await old.engine.catch(() => null))?.unload()
     const { CreateWebWorkerMLCEngine, prebuiltAppConfig } = await import('@mlc-ai/web-llm')
-    const worker = new Worker(new URL('./webllmWorker.ts', import.meta.url), { type: 'module' })
-    // the Cache API store failed on large shards in testing
-    return CreateWebWorkerMLCEngine(worker, model, {
-      appConfig: { ...prebuiltAppConfig, cacheBackend: 'indexeddb' },
-      initProgressCallback: (r) => progress(r.progress),
-    })
+    const options = {
+      // the Cache API store failed on large shards in testing
+      appConfig: { ...prebuiltAppConfig, cacheBackend: 'indexeddb' as const },
+      initProgressCallback: (r: { progress: number }) => progress(r.progress),
+    }
+    const attempt = () => {
+      const worker = new Worker(new URL('./webllmWorker.ts', import.meta.url), { type: 'module' })
+      return CreateWebWorkerMLCEngine(worker, model, options).catch((e: unknown) => {
+        worker.terminate()
+        throw e
+      })
+    }
+    // a dropped shard fails the load. Stored shards stay, so a second try resumes.
+    return attempt().catch(attempt)
   })()
   loaded = { model, engine }
   engine.catch(() => {
