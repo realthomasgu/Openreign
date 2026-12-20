@@ -1,6 +1,8 @@
 import { useEffect } from 'react'
 import { type WorldConfig, defaultConfig, defaultRules } from '../engine/config.ts'
 import { mapModes } from '../render/modes.ts'
+import { finishOpenRouterSignIn } from '../ai/providers/openrouterAuth.ts'
+import { initAi } from '../store/ai.ts'
 import { paces, setMode, setPace, startWorld, togglePause, useSim } from '../store/sim.ts'
 import { CivList } from './CivList.tsx'
 import { Inspector } from './Inspector.tsx'
@@ -30,7 +32,8 @@ function configFromUrl(): WorldConfig {
 }
 
 function onKey(e: KeyboardEvent) {
-  if (e.target instanceof HTMLInputElement || e.metaKey || e.ctrlKey || e.altKey) return
+  const typing = e.target instanceof HTMLElement && e.target.closest('input, textarea, select')
+  if (typing || e.metaKey || e.ctrlKey || e.altKey) return
   const { rate } = useSim.getState()
   const at = paces.findIndex((p) => p.rate === rate)
   if (e.key === ' ') togglePause()
@@ -43,6 +46,8 @@ function onKey(e: KeyboardEvent) {
 
 export default function App() {
   useEffect(() => {
+    if (finishOpenRouterSignIn()) return
+    initAi()
     startWorld(configFromUrl())
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)

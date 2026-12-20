@@ -24,7 +24,7 @@ export function openaiCompatible(base: string, key: string, model: string): Prov
         }),
       })
       if (!res.ok) throw new Error(`${res.status} ${(await res.text()).slice(0, 160)}`)
-      const body = await res.json()
+      const body = (await res.json()) as { choices?: { message?: { content?: string } }[] }
       return String(body.choices?.[0]?.message?.content ?? '')
     },
   }

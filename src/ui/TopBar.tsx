@@ -1,6 +1,7 @@
 import { type FormEvent, useState } from 'react'
 import { mapModes } from '../render/modes.ts'
 import { paces, setMode, setPace, togglePause, useSim } from '../store/sim.ts'
+import { AiChip } from './AiPanel.tsx'
 import { seasonOf, yearOf } from './format.ts'
 
 const tab = 'border-l border-ink/30 px-2 py-1 first:border-l-0 hover:bg-ink/10 disabled:opacity-40'
@@ -68,7 +69,10 @@ export function TopBar({ onSeed }: { onSeed: (seed: string) => void }) {
         ))}
       </div>
       {winter && <span className="border border-alarm px-1.5 py-0.5 text-alarm">Nuclear winter</span>}
-      <form onSubmit={submit} className="ml-auto flex gap-1.5">
+      <div className="ml-auto">
+        <AiChip />
+      </div>
+      <form onSubmit={submit} className="flex gap-1.5">
         <label className="flex w-40 items-center gap-1.5 border border-ink/40 px-2">
           <span className="text-[10px] tracking-wider text-ink/60 uppercase">Seed</span>
           <input

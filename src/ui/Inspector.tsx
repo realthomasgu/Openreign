@@ -4,10 +4,11 @@ import { eraOf } from '../engine/techs.ts'
 import type { Civ, World } from '../engine/types.ts'
 import { lookAt, select, useSim } from '../store/sim.ts'
 import { num, title, yearOf } from './format.ts'
+import { Council } from './Council.tsx'
 import { Bar, Row, Swatch } from './parts.tsx'
 import { Diplomacy, Economy, Military, Overview } from './tabs.tsx'
 
-const tabs = { Overview, Economy, Military, Diplomacy }
+const tabs = { Overview, Economy, Military, Diplomacy, Council }
 type Tab = keyof typeof tabs
 
 function hiddenResource(world: World, resource: string): boolean {

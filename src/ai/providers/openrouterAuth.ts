@@ -37,7 +37,7 @@ export async function signInWithOpenRouter(): Promise<string> {
   })
   localStorage.removeItem(verifierKey)
   if (!res.ok) throw new Error(`OpenRouter refused the sign-in (${res.status})`)
-  const body = await res.json()
+  const body = (await res.json()) as { key: string }
   return String(body.key)
 }
 
