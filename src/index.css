@@ -1,12 +1,20 @@
+@import 'tailwindcss';
+
+@theme {
+  --color-paper: #efe7d3;
+  --color-ink: #2a2620;
+  --font-sans: system-ui, sans-serif;
+  --font-serif: 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif;
+}
+
 html,
 body,
 #root {
   height: 100%;
-  margin: 0;
 }
 
 body {
-  background: #efe7d3;
-  color: #2a2620;
-  font-family: system-ui, sans-serif;
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
 }
