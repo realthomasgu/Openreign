@@ -102,6 +102,7 @@ export const balance = {
   armyUpkeep: 0.02,
   manpower: 0.05,
   lethality: 0.07,
+  minArmy: 40,
   siege: 1600,
   wingCost: 300,
   wingUpkeep: 6,
