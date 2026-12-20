@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import type { Provider } from '../ai/provider.ts'
+import { type Provider, inBrowser } from '../ai/provider.ts'
 import { chromePrompt, chromeReady } from '../ai/providers/chromePrompt.ts'
 import { openaiCompatible } from '../ai/providers/openaiCompatible.ts'
 import { loadWebllm, webllm, webllmModels } from '../ai/providers/webllm.ts'
@@ -74,8 +74,8 @@ useAi.subscribe((s) => {
   localStorage.setItem(storeKey, JSON.stringify(keep))
 })
 
-export function isReady(s: Ai): boolean {
-  switch (s.rule) {
+export function isReady(s: Ai, connection: string = s.rule): boolean {
+  switch (connection) {
     case 'regent':
       return true
     case 'webllm':
@@ -87,16 +87,19 @@ export function isReady(s: Ai): boolean {
     case 'custom':
       return s.customBase.trim() !== '' && s.customModel.trim() !== ''
   }
-}
-
-export function inBrowser(rule: string): boolean {
-  return rule === 'webllm' || rule === 'chrome'
+  return false
 }
 
 // regents hold the throne until the chosen model can answer
 export function ruleOf(s: Ai): Rule {
-  const rule = isReady(s) ? s.rule : 'regent'
-  return { rule, size: inBrowser(rule) ? 'small' : 'large', pacing: s.pacing, custom: s.prompt }
+  const live = connections.map((c) => c.id).filter((c) => isReady(s, c))
+  return { rule: s.rule, live, pacing: s.pacing, custom: s.prompt }
+}
+
+// councils meet less often when an in-browser model sits on any throne
+export function cadenceFor(realms: { ai?: string }[]): number {
+  const rule = useAi.getState().rule
+  return [rule, ...realms.map((r) => r.ai ?? '')].some(inBrowser) ? 10 : 5
 }
 
 function progress(share: number) {
@@ -123,10 +126,21 @@ function loadModel() {
   )
 }
 
+// connections that realms of the running world ask for by name
+let named: string[] = []
+
+function wantsModel(s: Ai): boolean {
+  return (s.rule === 'webllm' || named.includes('webllm')) && s.loaded !== s.webllmModel && s.progress === null
+}
+
 export function configure(patch: Partial<Settings>) {
   useAi.setState({ ...patch, error: '' })
-  const s = useAi.getState()
-  if (s.rule === 'webllm' && s.loaded !== s.webllmModel && (patch.rule || patch.webllmModel)) loadModel()
+  if ((patch.rule || patch.webllmModel) && wantsModel(useAi.getState())) loadModel()
+}
+
+export function nameConnections(list: string[]) {
+  named = list
+  if (wantsModel(useAi.getState())) loadModel()
 }
 
 export function setBusy(civ: number, on: boolean) {
@@ -135,5 +149,5 @@ export function setBusy(civ: number, on: boolean) {
 
 export function initAi() {
   chromeReady().then((chrome) => useAi.setState({ chrome }))
-  if (useAi.getState().rule === 'webllm') loadModel()
+  if (wantsModel(useAi.getState())) loadModel()
 }

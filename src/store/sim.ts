@@ -3,8 +3,8 @@ import { makeScheduler } from '../ai/scheduler.ts'
 import type { WorldConfig } from '../engine/config.ts'
 import type { Event, World } from '../engine/types.ts'
 import type { MapMode } from '../render/modes.ts'
-import type { Command, Report } from '../worker/protocol.ts'
-import { inBrowser, providerFor, ruleOf, setBusy, useAi } from './ai.ts'
+import type { Command, Report, Script } from '../worker/protocol.ts'
+import { cadenceFor, nameConnections, providerFor, ruleOf, setBusy, useAi } from './ai.ts'
 import type { Entry } from './replay.ts'
 
 // seasons per second
@@ -94,7 +94,7 @@ function receive(report: Report) {
   for (const e of report.events) s.events.push(e)
   for (const e of report.entries) s.log.push(e)
   // fast-forward outruns the reader, so it raises no toasts
-  const loud = s.rate > 20 ? [] : report.events.filter((e) => e.weight >= 3)
+  const loud = s.rate > 20 || report.quiet ? [] : report.events.filter((e) => e.weight >= 3)
   const strike = loud.find((e) => e.type === 'nuclear_strike')
   useSim.setState({
     world: { ...s.world, ...report.state },
@@ -107,7 +107,8 @@ function receive(report: Report) {
   })
 }
 
-export function startWorld(config: WorldConfig) {
+// councilYears 0 picks a cadence to suit the models
+export function startWorld(config: WorldConfig, script?: Script) {
   worker?.terminate()
   worker = new Worker(new URL('../worker/sim.ts', import.meta.url), { type: 'module' })
   worker.onmessage = (e: MessageEvent<Report>) => receive(e.data)
@@ -127,10 +128,11 @@ export function startWorld(config: WorldConfig) {
     province: -1,
     toasts: [],
   })
+  nameConnections(config.realms.map((r) => r.ai ?? ''))
   const next = ruleOf(useAi.getState())
   rule = JSON.stringify(next)
-  // in-browser models answer one at a time, so their councils meet less often
-  send({ type: 'start', config: { ...config, councilYears: inBrowser(useAi.getState().rule) ? 10 : 5 }, rule: next })
+  const councilYears = config.councilYears || cadenceFor(config.realms)
+  send({ type: 'start', config: { ...config, councilYears }, rule: next, script })
   send({ type: 'pace', rate })
 }
 

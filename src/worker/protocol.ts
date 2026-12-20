@@ -1,4 +1,4 @@
-import type { Briefing, BriefingSize } from '../ai/briefing.ts'
+import type { Briefing } from '../ai/briefing.ts'
 import type { WorldConfig } from '../engine/config.ts'
 import type { Decision, Event, World } from '../engine/types.ts'
 import type { Entry } from '../store/replay.ts'
@@ -12,12 +12,15 @@ export type State = Pick<
 // strict holds the clock for each council, adaptive lets a council run a year late
 export type Pacing = 'adaptive' | 'strict'
 
-// rule: who rules each realm, 'regent' or a connection id
-export type Rule = { rule: string; size: BriefingSize; pacing: Pacing; custom: string }
+// rule: the connection that rules realms the owner left alone. live: connections ready to answer.
+export type Rule = { rule: string; live: string[]; pacing: Pacing; custom: string }
+
+// a saved run to play back. Up to `jump` it runs at once, then at pace until `until`, then live.
+export type Script = { log: Entry[]; until: number; jump: number }
 
 // rate is seasons per second, 0 pauses
 export type Command =
-  | { type: 'start'; config: WorldConfig; rule: Rule }
+  | { type: 'start'; config: WorldConfig; rule: Rule; script?: Script }
   | { type: 'pace'; rate: number }
   | { type: 'rule'; rule: Rule }
   | { type: 'decision'; decision: Decision }
@@ -35,5 +38,7 @@ export type Report =
       entries: Entry[]
       held: boolean
       done: boolean
+      // caught up on a saved run, too much at once for toasts
+      quiet: boolean
     }
   | { type: 'council'; ask: Ask }

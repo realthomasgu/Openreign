@@ -1,6 +1,22 @@
+import type { Government, Personality } from './types.ts'
+
+// bump when a change to the engine alters how a replay plays out
+export const engineVersion = 1
+
 export type MapSize = 'small' | 'medium' | 'large'
 export type Climate = 'cold' | 'temperate' | 'hot'
 export type Placement = 'spread' | 'clustered'
+
+// what the owner fixed for one founding realm. The rest comes from the seed.
+export type RealmSetup = {
+  name?: string
+  colour?: string
+  government?: Government
+  personality?: Personality
+  prompt?: string
+  // a connection id. Unset follows the world's choice.
+  ai?: string
+}
 
 // the multipliers default to 1
 export type Rules = {
@@ -31,6 +47,7 @@ export type WorldConfig = {
   placement: Placement
   councilYears: number
   rules: Rules
+  realms: RealmSetup[]
 }
 
 export const defaultRules: Rules = {
@@ -61,6 +78,7 @@ export const defaultConfig: WorldConfig = {
   placement: 'spread',
   councilYears: 5,
   rules: defaultRules,
+  realms: [],
 }
 
 export const mapSizes: Record<MapSize, { width: number; height: number }> = {

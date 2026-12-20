@@ -11,3 +11,7 @@ export type Provider = {
   serial: boolean
   complete(request: Request): Promise<string>
 }
+
+export function inBrowser(connection: string): boolean {
+  return connection === 'webllm' || connection === 'chrome'
+}

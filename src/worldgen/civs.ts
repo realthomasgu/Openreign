@@ -11,7 +11,6 @@ const governments: [Government, number][] = [
   ['republic', 0.1],
 ]
 
-
 function gap(a: Cell, b: Cell): number {
   return Math.sqrt((a.x - b.x) * (a.x - b.x) + (a.y - b.y) * (a.y - b.y))
 }
@@ -118,13 +117,19 @@ export function settle(world: World, rng: Rng) {
 
   capitals.forEach((capital, id) => {
     const language = cultures[id].language
+    // roll everything first, so a fixed realm leaves the dice of the others alone
+    const name = realmName(language, rng, taken)
+    const form = government(rng)
+    const ruler = { name: personName(language, rng, taken), age: 18 + rng.int(30), traits: pickTraits(rng), since: 0 }
+    const mind = personality(rng)
+    const setup = config.realms[id] ?? {}
     foundCiv(world, {
-      name: realmName(language, rng, taken),
-      colour: civColours[id % civColours.length],
+      name: setup.name?.trim() || name,
+      colour: setup.colour ?? civColours[id % civColours.length],
       culture: id,
-      government: government(rng),
-      ruler: { name: personName(language, rng, taken), age: 18 + rng.int(30), traits: pickTraits(rng), since: 0 },
-      personality: personality(rng),
+      government: setup.government ?? form,
+      ruler,
+      personality: setup.personality ?? mind,
       capital,
       ai: 'regent',
     })

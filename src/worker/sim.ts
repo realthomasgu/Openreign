@@ -1,10 +1,11 @@
 import { brief } from '../ai/briefing.ts'
 import { type Memory, remember } from '../ai/memory.ts'
+import { inBrowser } from '../ai/provider.ts'
 import { step } from '../engine/step.ts'
-import type { Decision, Event, World } from '../engine/types.ts'
+import type { Civ, Decision, Event, World } from '../engine/types.ts'
 import type { Entry } from '../store/replay.ts'
 import { generateWorld } from '../worldgen/index.ts'
-import type { Command, Report, Rule } from './protocol.ts'
+import type { Command, Report, Rule, Script } from './protocol.ts'
 
 const frameGap = 50
 const trendEvery = 20
@@ -13,7 +14,9 @@ const trendLength = 48
 const watchRate = 20
 
 let world: World | null = null
-let rule: Rule = { rule: 'regent', size: 'small', pacing: 'adaptive', custom: '' }
+let rule: Rule = { rule: 'regent', live: ['regent'], pacing: 'adaptive', custom: '' }
+let script: Script | null = null
+let cursor = 0
 let rate = 0
 let owed = 0
 let last = 0
@@ -45,7 +48,7 @@ function sample(w: World) {
   }
 }
 
-function report(w: World) {
+function report(w: World, quiet = false) {
   post({
     type: 'frame',
     state: {
@@ -64,6 +67,7 @@ function report(w: World) {
     entries,
     held,
     done: finished(w),
+    quiet,
   })
   fresh = []
   entries = []
@@ -78,11 +82,32 @@ function waiting(w: World): boolean {
   return false
 }
 
+// the founding realm a civ grew out of
+function root(w: World, civ: Civ): Civ {
+  while (civ.parent >= 0) civ = w.civs[civ.parent]
+  return civ
+}
+
+function wanted(w: World, civ: Civ): string {
+  const pick = w.config.realms[root(w, civ).id]?.ai || rule.rule
+  return rule.live.includes(pick) ? pick : 'regent'
+}
+
 function seat(w: World) {
   for (const civ of w.civs) {
-    if (!civ.alive || civ.ai === rule.rule) continue
-    civ.ai = rule.rule
-    entries.push({ tick: w.tick, civ: civ.id, ai: civ.ai })
+    if (!civ.alive) continue
+    const ai = wanted(w, civ)
+    if (civ.ai === ai) continue
+    civ.ai = ai
+    entries.push({ tick: w.tick, civ: civ.id, ai })
+  }
+}
+
+// a council asked before a load or a change of ruler has no one waiting on it
+function reask(w: World) {
+  for (const civ of w.civs) {
+    if (!civ.alive || civ.ai === 'regent' || !civ.council.asked || pending.has(civ.id)) continue
+    if (!inbox.some((d) => d.civ === civ.id)) call(w, civ.id)
   }
 }
 
@@ -92,19 +117,38 @@ function call(w: World, civ: number) {
     return
   }
   pending.set(civ, w.tick)
-  const briefing = brief(w, w.civs[civ], memories[civ], rule.size, rule.custom)
-  post({ type: 'council', ask: { ...briefing, civ, tick: w.tick, ai: w.civs[civ].ai } })
+  const ruler = w.civs[civ]
+  const extra = [rule.custom, w.config.realms[root(w, ruler).id]?.prompt].filter(Boolean).join('\n')
+  const briefing = brief(w, ruler, memories[civ], inBrowser(ruler.ai) ? 'small' : 'large', extra)
+  post({ type: 'council', ask: { ...briefing, civ, tick: w.tick, ai: ruler.ai } })
+}
+
+function playback(w: World, log: Entry[]): Decision[] {
+  const decisions: Decision[] = []
+  while (cursor < log.length && log[cursor].tick === w.tick) {
+    const entry = log[cursor++]
+    if (entry.ai !== undefined) w.civs[entry.civ].ai = entry.ai
+    if (entry.decision) decisions.push(entry.decision)
+    entries.push(entry)
+  }
+  return decisions
 }
 
 function advance(w: World) {
-  seat(w)
-  const decisions = inbox
-  inbox = []
-  for (const decision of decisions) entries.push({ tick: w.tick, civ: decision.civ, decision })
+  const replaying = script !== null && w.tick < script.until
+  let decisions: Decision[]
+  if (script && replaying) decisions = playback(w, script.log)
+  else {
+    seat(w)
+    reask(w)
+    decisions = inbox
+    inbox = []
+    for (const decision of decisions) entries.push({ tick: w.tick, civ: decision.civ, decision })
+  }
   const result = step(w, decisions)
   remember(memories, w, result.events)
   for (const e of result.events) fresh.push(e)
-  for (const civ of result.councils) call(w, civ)
+  if (!replaying) for (const civ of result.councils) call(w, civ)
   if (w.tick % trendEvery === 0) sample(w)
   dirty = true
 }
@@ -141,7 +185,7 @@ onmessage = (e: MessageEvent<Command>) => {
   }
   if (command.type === 'rule') {
     rule = command.rule
-    if (rule.rule === 'regent') pending.clear()
+    for (const civ of pending.keys()) if (world && wanted(world, world.civs[civ]) !== world.civs[civ].ai) pending.delete(civ)
     return
   }
   if (command.type === 'decision') {
@@ -150,6 +194,8 @@ onmessage = (e: MessageEvent<Command>) => {
     return
   }
   rule = command.rule
+  script = command.script ?? null
+  cursor = 0
   world = generateWorld(command.config)
   trend = []
   fresh = []
@@ -157,10 +203,13 @@ onmessage = (e: MessageEvent<Command>) => {
   memories = []
   inbox = []
   pending.clear()
+  held = false
+  sample(world)
+  while (script && world.tick < script.jump && !finished(world)) advance(world)
+  post({ type: 'world', world })
+  if (script && script.jump > 0) report(world, true)
   owed = 0
   last = performance.now()
-  sample(world)
-  post({ type: 'world', world })
 }
 
 setInterval(turn, 10)

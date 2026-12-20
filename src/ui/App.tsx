@@ -23,6 +23,7 @@ function configFromUrl(): WorldConfig {
     seed: query.get('seed') || defaultConfig.seed,
     civs: pick('civs', defaultConfig.civs, 2, 16),
     provinces: pick('provinces', defaultConfig.provinces, 300, 1500),
+    councilYears: 0,
     rules: {
       ...defaultRules,
       startEra: pick('era', 0, 0, 6),
