@@ -1,0 +1,12 @@
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background: #efe7d3;
+  color: #2a2620;
+  font-family: system-ui, sans-serif;
+}
