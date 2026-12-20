@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { type WorldConfig, defaultConfig, defaultRules } from '../engine/config.ts'
 import { mapModes } from '../render/modes.ts'
 import { finishOpenRouterSignIn } from '../ai/providers/openrouterAuth.ts'
@@ -10,6 +10,7 @@ import { MapCanvas } from './MapCanvas.tsx'
 import { Ticker } from './Ticker.tsx'
 import { Toasts } from './Toasts.tsx'
 import { TopBar } from './TopBar.tsx'
+import { Wizard } from './Wizard.tsx'
 
 // stands in for the wizard: ?seed=&civs=&provinces=&era=&years=
 function configFromUrl(): WorldConfig {
@@ -46,24 +47,42 @@ function onKey(e: KeyboardEvent) {
 }
 
 export default function App() {
+  const [wizard, setWizard] = useState(false)
+  // the clock stops while the wizard is open and runs again on cancel
+  const stopped = useRef(false)
+
   useEffect(() => {
     if (finishOpenRouterSignIn()) return
     initAi()
     startWorld(configFromUrl())
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
   }, [])
 
-  function reseed(seed: string) {
-    const query = new URLSearchParams(location.search)
-    query.set('seed', seed)
-    history.replaceState(null, '', `?${query}`)
-    startWorld(configFromUrl())
+  useEffect(() => {
+    if (wizard) return
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [wizard])
+
+  function openWizard() {
+    const { paused, done } = useSim.getState()
+    stopped.current = !paused && !done
+    if (stopped.current) togglePause()
+    setWizard(true)
+  }
+
+  function closeWizard(started: boolean) {
+    if (!started && stopped.current) togglePause()
+    setWizard(false)
+  }
+
+  if (wizard) {
+    const config = useSim.getState().world?.config ?? configFromUrl()
+    return <Wizard start={{ ...config, councilYears: 0 }} onClose={closeWizard} />
   }
 
   return (
     <div className="flex h-full flex-col">
-      <TopBar onSeed={reseed} />
+      <TopBar onNew={openWizard} />
       <div className="flex min-h-0 flex-1">
         <CivList />
         <div className="flex min-w-0 flex-1 flex-col">

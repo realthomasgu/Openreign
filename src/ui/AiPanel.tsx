@@ -3,8 +3,8 @@ import { signInWithOpenRouter } from '../ai/providers/openrouterAuth.ts'
 import { hasWebGpu, webllmModels } from '../ai/providers/webllm.ts'
 import { type Connection, configure, connections, isReady, useAi } from '../store/ai.ts'
 import { useSim } from '../store/sim.ts'
+import { field } from './parts.tsx'
 
-const field = 'w-full border border-ink/40 bg-transparent px-1.5 py-1 outline-none focus:border-ink'
 const label = 'mt-2 block text-[10px] tracking-wider text-ink/60 uppercase'
 
 function Status() {
@@ -20,7 +20,7 @@ function Status() {
   return <span>{connections.find((c) => c.id === s.rule)?.label}</span>
 }
 
-function Settings() {
+export function Settings({ inline = false }: { inline?: boolean }) {
   const s = useAi()
   const [signing, setSigning] = useState(false)
 
@@ -36,7 +36,13 @@ function Settings() {
   }
 
   return (
-    <div className="absolute top-full right-0 z-20 mt-1 w-80 border border-ink/50 bg-paper p-3 text-xs shadow-[2px_2px_0_rgba(42,38,32,0.25)]">
+    <div
+      className={
+        inline
+          ? 'text-xs'
+          : 'absolute top-full right-0 z-20 mt-1 w-80 border border-ink/50 bg-paper p-3 text-xs shadow-[2px_2px_0_rgba(42,38,32,0.25)]'
+      }
+    >
       <p className="font-serif text-sm">Who rules the realms</p>
       <div className="mt-1.5 flex flex-col gap-0.5">
         {connections.map((c) => (

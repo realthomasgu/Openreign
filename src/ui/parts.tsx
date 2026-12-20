@@ -37,3 +37,72 @@ export function Bar({ label, share, text }: { label: string; share: number; text
 export function Swatch({ colour }: { colour: string }) {
   return <span className="mr-1.5 inline-block size-2.5 shrink-0 align-[-1px]" style={{ background: colour }} />
 }
+
+export const field = 'w-full border border-ink/40 bg-transparent px-1.5 py-1 outline-none focus:border-ink'
+export const caption = 'mt-3 mb-1 block text-[10px] tracking-wider text-ink/60 uppercase'
+
+type Option<T> = { id: T; label: string; hint?: string }
+
+export function Choice<T extends string | number>({
+  options,
+  value,
+  onChange,
+}: {
+  options: Option<T>[]
+  value: T | null
+  onChange: (id: T) => void
+}) {
+  return (
+    <div className="flex flex-wrap border border-ink/40">
+      {options.map((o) => (
+        <button
+          key={o.id}
+          type="button"
+          title={o.hint}
+          onClick={() => onChange(o.id)}
+          className={`flex-1 border-l border-ink/30 px-2 py-1 whitespace-nowrap first:border-l-0 ${
+            value === o.id ? 'bg-ink text-paper' : 'hover:bg-ink/10'
+          }`}
+        >
+          {o.label}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+export function Slider({
+  label,
+  value,
+  min,
+  max,
+  step,
+  text,
+  onChange,
+}: {
+  label: string
+  value: number
+  min: number
+  max: number
+  step: number
+  text: string
+  onChange: (value: number) => void
+}) {
+  return (
+    <label className="block py-0.5">
+      <span className="flex justify-between">
+        <span className="text-ink/70">{label}</span>
+        <span className="tabular-nums">{text}</span>
+      </span>
+      <input
+        type="range"
+        min={min}
+        max={max}
+        step={step}
+        value={value}
+        onChange={(e) => onChange(Number(e.target.value))}
+        className="w-full accent-ink"
+      />
+    </label>
+  )
+}

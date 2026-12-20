@@ -1,8 +1,8 @@
-import { type FormEvent, useState } from 'react'
 import { mapModes } from '../render/modes.ts'
 import { paces, setMode, setPace, togglePause, useSim } from '../store/sim.ts'
 import { AiChip } from './AiPanel.tsx'
 import { seasonOf, yearOf } from './format.ts'
+import { SaveButton, WorldsMenu } from './Worlds.tsx'
 
 const tab = 'border-l border-ink/30 px-2 py-1 first:border-l-0 hover:bg-ink/10 disabled:opacity-40'
 const on = 'bg-ink text-paper hover:bg-ink'
@@ -19,21 +19,12 @@ function Clock() {
   )
 }
 
-export function TopBar({ onSeed }: { onSeed: (seed: string) => void }) {
+export function TopBar({ onNew }: { onNew: () => void }) {
   const rate = useSim((s) => s.rate)
   const paused = useSim((s) => s.paused)
   const mode = useSim((s) => s.mode)
   const done = useSim((s) => s.done)
   const winter = useSim((s) => (s.world?.winter ?? 0) > 0)
-  const seed = useSim((s) => s.world?.config.seed ?? '')
-  const [draft, setDraft] = useState<string | null>(null)
-
-  function submit(e: FormEvent) {
-    e.preventDefault()
-    const next = (draft ?? seed).trim()
-    if (next) onSeed(next)
-    setDraft(null)
-  }
 
   return (
     <header className="flex h-10 shrink-0 items-center gap-4 border-b border-ink/40 px-3 text-xs">
@@ -72,20 +63,11 @@ export function TopBar({ onSeed }: { onSeed: (seed: string) => void }) {
       <div className="ml-auto">
         <AiChip />
       </div>
-      <form onSubmit={submit} className="flex gap-1.5">
-        <label className="flex w-40 items-center gap-1.5 border border-ink/40 px-2">
-          <span className="text-[10px] tracking-wider text-ink/60 uppercase">Seed</span>
-          <input
-            value={draft ?? seed}
-            onChange={(e) => setDraft(e.target.value)}
-            spellCheck={false}
-            className="min-w-0 flex-1 bg-transparent py-1 outline-none"
-          />
-        </label>
-        <button type="submit" className="border border-ink/40 px-2 hover:bg-ink hover:text-paper">
-          New world
-        </button>
-      </form>
+      <SaveButton />
+      <WorldsMenu />
+      <button type="button" onClick={onNew} className="border border-ink/40 px-2 py-1 hover:bg-ink hover:text-paper">
+        New world
+      </button>
     </header>
   )
 }

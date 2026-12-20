@@ -1,10 +1,11 @@
 import { create } from 'zustand'
 import { makeScheduler } from '../ai/scheduler.ts'
-import type { WorldConfig } from '../engine/config.ts'
+import { type WorldConfig, engineVersion } from '../engine/config.ts'
 import type { Event, World } from '../engine/types.ts'
 import type { MapMode } from '../render/modes.ts'
 import type { Command, Report, Script } from '../worker/protocol.ts'
 import { cadenceFor, nameConnections, providerFor, ruleOf, setBusy, useAi } from './ai.ts'
+import type { ReplayFile } from './files.ts'
 import type { Entry } from './replay.ts'
 
 // seasons per second
@@ -108,7 +109,7 @@ function receive(report: Report) {
 }
 
 // councilYears 0 picks a cadence to suit the models
-export function startWorld(config: WorldConfig, script?: Script) {
+export function startWorld(config: WorldConfig, script?: Script, paused = false) {
   worker?.terminate()
   worker = new Worker(new URL('../worker/sim.ts', import.meta.url), { type: 'module' })
   worker.onmessage = (e: MessageEvent<Report>) => receive(e.data)
@@ -122,7 +123,7 @@ export function startWorld(config: WorldConfig, script?: Script) {
     log: [],
     held: false,
     rate,
-    paused: false,
+    paused,
     done: false,
     civ: -1,
     province: -1,
@@ -133,7 +134,7 @@ export function startWorld(config: WorldConfig, script?: Script) {
   rule = JSON.stringify(next)
   const councilYears = config.councilYears || cadenceFor(config.realms)
   send({ type: 'start', config: { ...config, councilYears }, rule: next, script })
-  send({ type: 'pace', rate })
+  send({ type: 'pace', rate: paused ? 0 : rate })
 }
 
 export function setPace(rate: number) {
@@ -161,4 +162,20 @@ export function lookAt(sight: Sight) {
 
 export function dismiss(id: number) {
   useSim.setState((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) }))
+}
+
+// the running world as a replay, up to the last frame
+export function currentRun(): ReplayFile | null {
+  const { world, log } = useSim.getState()
+  if (!world) return null
+  const living = world.civs.filter((c) => c.alive)
+  const top = living.reduce((a, b) => (b.stats.power > a.stats.power ? b : a), living[0])
+  const year = world.config.rules.startYear + Math.floor(world.tick / 4)
+  const name = top ? `${top.name}, year ${year}` : `Year ${year}`
+  return { kind: 'replay', engine: engineVersion, name, config: world.config, log: [...log], tick: world.tick }
+}
+
+// from the end resumes where the run stopped. From the start plays it back at pace.
+export function playRun(file: ReplayFile, from: 'end' | 'start') {
+  startWorld(file.config, { log: file.log, until: file.tick, jump: from === 'end' ? file.tick : 0 }, from === 'end')
 }
