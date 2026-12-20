@@ -1,8 +1,8 @@
 import type { WorldConfig } from '../engine/config.ts'
 import { makeLanguage, personName, placeName, realmName } from '../engine/names/language.ts'
 import type { Rng } from '../engine/rng.ts'
-import type { Cell, Civ, Culture, Government, Personality, Province, WorldMap } from '../engine/types.ts'
-import { round } from './num.ts'
+import { foundCiv, personality, pickTraits } from '../engine/setup.ts'
+import type { Cell, Culture, Government, Province, World, WorldMap } from '../engine/types.ts'
 
 // Okabe-Ito first, then Tol's muted set
 export const civColours = [
@@ -17,10 +17,6 @@ const governments: [Government, number][] = [
   ['republic', 0.1],
 ]
 
-const traits = [
-  'brave', 'cautious', 'cruel', 'just', 'pious', 'cynical', 'greedy', 'generous',
-  'scholarly', 'warlike', 'paranoid', 'charming', 'stubborn', 'frail',
-]
 
 function gap(a: Cell, b: Cell): number {
   return Math.sqrt((a.x - b.x) * (a.x - b.x) + (a.y - b.y) * (a.y - b.y))
@@ -96,20 +92,6 @@ function spreadCultures(map: WorldMap, provinces: Province[], seeds: number[]) {
   }
 }
 
-function personality(rng: Rng): Personality {
-  const slider = () => round(rng.next(), 2)
-  return {
-    aggression: slider(),
-    expansionism: slider(),
-    honour: slider(),
-    greed: slider(),
-    piety: slider(),
-    xenophobia: slider(),
-    risk: slider(),
-    patience: slider(),
-  }
-}
-
 function government(rng: Rng): Government {
   let roll = rng.next()
   for (const [kind, share] of governments) {
@@ -119,7 +101,8 @@ function government(rng: Rng): Government {
   return 'tribal'
 }
 
-export function settle(map: WorldMap, provinces: Province[], config: WorldConfig, rng: Rng) {
+export function settle(world: World, rng: Rng) {
+  const { map, provinces, config } = world
   const { cells } = map
   const capitals = placeCapitals(map, config, rng)
 
@@ -136,24 +119,23 @@ export function settle(map: WorldMap, provinces: Province[], config: WorldConfig
     const language = makeLanguage(rng)
     return { id, name: personName(language, rng, taken), language }
   })
+  world.cultures = cultures
   for (const id of map.land) cells[id].name = placeName(cultures[provinces[id].culture].language, rng, taken)
 
-  const civs: Civ[] = capitals.map((capital, id) => {
+  capitals.forEach((capital, id) => {
     const language = cultures[id].language
-    const first = rng.int(traits.length)
-    const second = (first + 1 + rng.int(traits.length - 1)) % traits.length
-    return {
-      id,
+    foundCiv(world, {
       name: realmName(language, rng, taken),
       colour: civColours[id % civColours.length],
       culture: id,
       government: government(rng),
-      ruler: { name: personName(language, rng, taken), age: 18 + rng.int(30), traits: [traits[first], traits[second]] },
+      ruler: { name: personName(language, rng, taken), age: 18 + rng.int(30), traits: pickTraits(rng), since: 0 },
       personality: personality(rng),
       capital,
       ai: 'regent',
-    }
+    })
   })
+  const { civs } = world
 
   for (const civ of civs) provinces[civ.capital].owner = civ.id
   for (const civ of civs) {
@@ -167,5 +149,4 @@ export function settle(map: WorldMap, provinces: Province[], config: WorldConfig
     const settled = p.owner === -1 ? 1 : civs[p.owner].capital === id ? 5 : 2.5
     p.population = Math.round(cells[id].yields.food * 300 * settled * rng.range(0.6, 1.3))
   }
-  return { cultures, civs }
 }

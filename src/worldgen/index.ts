@@ -1,6 +1,7 @@
 import { type WorldConfig, mapSizes } from '../engine/config.ts'
 import { makeRng } from '../engine/rng.ts'
-import type { Cell, Province, World, WorldMap } from '../engine/types.ts'
+import { blankProvince, prepare } from '../engine/setup.ts'
+import type { Cell, World, WorldMap } from '../engine/types.ts'
 import { settle } from './civs.ts'
 import { carveRivers, setBiomes, setClimate } from './climate.ts'
 import { raiseLand } from './land.ts'
@@ -43,8 +44,26 @@ export function generateWorld(config: WorldConfig): World {
   linkSeaLanes(map)
   setYields(map, config, stream('yields'))
 
-  const provinces: Province[] = cells.map(() => ({ population: 0, owner: -1, culture: -1 }))
-  const { cultures, civs } = settle(map, provinces, config, stream('civs'))
-
-  return { config, tick: 0, map, provinces, cultures, civs, rng: stream('world').state }
+  const world: World = {
+    config,
+    tick: 0,
+    map,
+    provinces: cells.map(blankProvince),
+    cultures: [],
+    civs: [],
+    armies: [],
+    wings: [],
+    treaties: [],
+    wars: [],
+    proposals: [],
+    launches: [],
+    nextId: 1,
+    strikes: 0,
+    soot: 0,
+    winter: 0,
+    rng: stream('world').state,
+  }
+  settle(world, stream('civs'))
+  prepare(world)
+  return world
 }
