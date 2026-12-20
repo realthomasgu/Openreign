@@ -39,7 +39,7 @@ describe('replay files', () => {
 
   it('read plain scenarios and refuse junk', async () => {
     const file = await readFile(packScenario(scenarioOf({ ...config, civs: 4 })))
-    expect(file.kind).toBe('scenario')
+    if (file.kind !== 'scenario') throw new Error(file.kind)
     expect(file.config.civs).toBe(4)
     await expect(readFile(new Blob(['not json']))).rejects.toThrow('not a world')
     const bad = JSON.stringify({ ...scenarioOf(config), config: { ...config, provinces: 9 } })

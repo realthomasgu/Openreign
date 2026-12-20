@@ -2,7 +2,7 @@ import { type ChangeEvent, useEffect, useRef, useState } from 'react'
 import { engineVersion } from '../engine/config.ts'
 import { type ReplayFile, fileName, packReplay, readFile } from '../store/files.ts'
 import { type Save, deleteSave, listSaves, putSave } from '../store/saves.ts'
-import { currentRun, playRun, startWorld, useSim } from '../store/sim.ts'
+import { autosaveId, currentRun, playRun, startWorld, useSim } from '../store/sim.ts'
 import { download } from './download.ts'
 
 const button = 'border border-ink/40 px-2 py-1 hover:bg-ink/10'
@@ -21,24 +21,37 @@ async function exportRun(file: ReplayFile) {
 
 export function SaveButton() {
   const world = useSim((s) => s.world !== null)
-  const [saved, setSaved] = useState(false)
+  const [state, setState] = useState<'' | 'Saved' | 'Failed'>('')
+  const [why, setWhy] = useState('')
 
   async function save() {
     const run = currentRun()
     if (!run) return
-    await putSave({ ...run, id: Date.now().toString(36), saved: Date.now() })
-    setSaved(true)
-    setTimeout(() => setSaved(false), 1500)
+    try {
+      await putSave({ ...run, id: Date.now().toString(36), saved: Date.now() })
+      setState('Saved')
+      setWhy('')
+    } catch (e) {
+      setState('Failed')
+      setWhy(`This browser refused the save: ${e instanceof Error ? e.message : String(e)}`)
+    }
+    setTimeout(() => setState(''), 2500)
   }
 
   return (
-    <button type="button" onClick={save} disabled={!world} title="Save to this browser" className={`${button} w-14 disabled:opacity-40`}>
-      {saved ? 'Saved' : 'Save'}
+    <button
+      type="button"
+      onClick={save}
+      disabled={!world}
+      title={why || 'Save to this browser'}
+      className={`${button} w-14 disabled:opacity-40 ${state === 'Failed' ? 'text-alarm' : ''}`}
+    >
+      {state || 'Save'}
     </button>
   )
 }
 
-function Panel({ close }: { close: () => void }) {
+export function WorldsPanel({ close, inline = false }: { close: () => void; inline?: boolean }) {
   const [saves, setSaves] = useState<Save[] | null>(null)
   const [imported, setImported] = useState<ReplayFile | null>(null)
   const [note, setNote] = useState('')
@@ -69,6 +82,13 @@ function Panel({ close }: { close: () => void }) {
         close()
         return
       }
+      if (file.kind === 'bundle') {
+        const now = Date.now()
+        await Promise.all(file.saves.map((save, i) => putSave({ ...save, id: (now + i).toString(36), saved: now - i })))
+        setSaves(await listSaves())
+        setNote(`Added ${file.saves.length} saved worlds.`)
+        return
+      }
       setImported(file)
       setNote(file.engine === engineVersion ? '' : 'This replay comes from another engine version and may play out differently.')
     } catch (error) {
@@ -84,8 +104,14 @@ function Panel({ close }: { close: () => void }) {
   }
 
   return (
-    <div className="absolute top-full right-0 z-20 mt-1 w-96 border border-ink/50 bg-paper p-3 text-xs shadow-[2px_2px_0_rgba(42,38,32,0.25)]">
-      <p className="font-serif text-sm">Worlds</p>
+    <div
+      className={
+        inline
+          ? 'text-xs'
+          : 'absolute top-full right-0 z-20 mt-1 w-96 max-w-[calc(100vw-1rem)] border border-ink/50 bg-paper p-3 text-xs shadow-[2px_2px_0_rgba(42,38,32,0.25)]'
+      }
+    >
+      {!inline && <p className="font-serif text-sm">Worlds</p>}
       <div className="mt-2 flex gap-1.5">
         <button type="button" disabled={!running} onClick={exportCurrent} className={`${button} disabled:opacity-40`}>
           Export this world
@@ -123,7 +149,10 @@ function Panel({ close }: { close: () => void }) {
         {saves?.map((save) => (
           <li key={save.id} className="flex items-baseline gap-2 border-b border-ink/15 py-1">
             <span className="min-w-0 flex-1">
-              <span className="block truncate font-serif text-sm">{save.name}</span>
+              <span className="block truncate font-serif text-sm">
+                {save.id === autosaveId && <span className="mr-1.5 font-sans text-[10px] tracking-wider text-ink/60 uppercase">Last run</span>}
+                {save.name}
+              </span>
               <span className="text-ink/60">
                 Seed {save.config.seed} · {when(save.saved)}
               </span>
@@ -151,7 +180,7 @@ export function WorldsMenu() {
       <button type="button" onClick={() => setOpen(!open)} className={`${button} ${open ? 'bg-ink/10' : ''}`}>
         Worlds
       </button>
-      {open && <Panel close={() => setOpen(false)} />}
+      {open && <WorldsPanel close={() => setOpen(false)} />}
     </div>
   )
 }

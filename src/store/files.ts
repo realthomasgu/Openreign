@@ -4,7 +4,9 @@ import type { Entry } from './replay.ts'
 
 export type ReplayFile = { kind: 'replay'; engine: number; name: string; config: WorldConfig; log: Entry[]; tick: number }
 export type ScenarioFile = { kind: 'scenario'; engine: number; config: WorldConfig }
-export type OpenreignFile = ReplayFile | ScenarioFile
+// every save in the browser, from Settings
+export type BundleFile = { kind: 'bundle'; engine: number; saves: ReplayFile[] }
+export type OpenreignFile = ReplayFile | ScenarioFile | BundleFile
 
 const int = z.number().int()
 const unit = z.number().min(0).max(1)
@@ -78,16 +80,19 @@ const decision = z.object({
 
 const entry = z.object({ tick: int.min(0), civ: int.min(0), ai: z.string().max(20).optional(), decision: decision.optional() })
 
+const replaySchema = z.object({
+  kind: z.literal('replay'),
+  engine: int,
+  name: z.string().max(80),
+  config: configSchema,
+  log: z.array(entry),
+  tick: int.min(0),
+})
+
 const fileSchema = z.discriminatedUnion('kind', [
-  z.object({
-    kind: z.literal('replay'),
-    engine: int,
-    name: z.string().max(80),
-    config: configSchema,
-    log: z.array(entry),
-    tick: int.min(0),
-  }),
+  replaySchema,
   z.object({ kind: z.literal('scenario'), engine: int, config: configSchema }),
+  z.object({ kind: z.literal('bundle'), engine: int, saves: z.array(replaySchema).max(1000) }),
 ])
 
 export function scenarioOf(config: WorldConfig): ScenarioFile {
@@ -98,12 +103,12 @@ export function packScenario(file: ScenarioFile): Blob {
   return new Blob([JSON.stringify(file, null, 2)], { type: 'application/json' })
 }
 
-export function packReplay(file: ReplayFile): Promise<Blob> {
+export function packReplay(file: ReplayFile | BundleFile): Promise<Blob> {
   const zipped = new Blob([JSON.stringify(file)]).stream().pipeThrough(new CompressionStream('gzip'))
   return new Response(zipped).blob()
 }
 
-// takes a replay or a scenario, gzipped or plain
+// takes a replay, a scenario or a bundle, gzipped or plain
 export async function readFile(blob: Blob): Promise<OpenreignFile> {
   const head = new Uint8Array(await blob.slice(0, 2).arrayBuffer())
   const text =
