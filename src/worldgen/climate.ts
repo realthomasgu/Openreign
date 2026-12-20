@@ -16,7 +16,7 @@ export function setClimate(map: WorldMap, config: WorldConfig, rng: Rng) {
     const lat = 1 - Math.abs((2 * cell.y) / map.height - 1)
     const height = Math.max(0, cell.elevation)
     const temp = 0.2 + 0.72 * lat - 0.32 * height + warmth[config.climate] + 0.06 * heat(cell.x * f, cell.y * f)
-    const dryBelt = Math.max(0, 1 - Math.abs(lat - 0.6) / 0.2) * 0.16
+    const dryBelt = Math.max(0, 1 - Math.abs(lat - 0.6) / 0.3) * 0.13
     const inland = Math.min(Math.max(dist[cell.id] - 1, 0), 7) * 0.04
     const wet = 0.56 + 0.44 * fbm(rain, cell.x * f, cell.y * f) - dryBelt - inland
     cell.temperature = round(clamp(temp, 0, 1), 3)
@@ -66,6 +66,12 @@ export function carveRivers(map: WorldMap) {
   }
   const least = Math.max(4, map.land.length / 100)
   for (const id of map.land) cells[id].river = flow[id] >= least ? round(flow[id] / least, 2) : 0
+  // a river one cell long is no river
+  for (const id of map.land) {
+    const cell = cells[id]
+    const fed = cell.neighbours.some((n) => cells[n].downstream === id && cells[n].river > 0)
+    if (!fed && !cells[cell.downstream].land) cell.river = 0
+  }
 }
 
 function landBiome(cell: Cell, hills: number, peaks: number): Biome {
