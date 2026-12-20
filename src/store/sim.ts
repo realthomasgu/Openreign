@@ -1,8 +1,11 @@
 import { create } from 'zustand'
+import { makeScheduler } from '../ai/scheduler.ts'
 import type { WorldConfig } from '../engine/config.ts'
 import type { Event, World } from '../engine/types.ts'
 import type { MapMode } from '../render/modes.ts'
 import type { Command, Report } from '../worker/protocol.ts'
+import { inBrowser, providerFor, ruleOf, setBusy, useAi } from './ai.ts'
+import type { Entry } from './replay.ts'
 
 // seasons per second
 export const paces = [
@@ -22,6 +25,10 @@ type Sim = {
   // what the last frame brought
   fresh: Event[]
   trend: number[][]
+  // decisions and changes of ruler, appended in place
+  log: Entry[]
+  // a late council holds the clock
+  held: boolean
   rate: number
   paused: boolean
   done: boolean
@@ -38,6 +45,8 @@ export const useSim = create<Sim>(() => ({
   events: [],
   fresh: [],
   trend: [],
+  log: [],
+  held: false,
   rate: paces[0].rate,
   paused: false,
   done: false,
@@ -55,7 +64,27 @@ function send(command: Command) {
   worker?.postMessage(command)
 }
 
+const scheduler = makeScheduler({
+  provider: providerFor,
+  deliver: (decision) => send({ type: 'decision', decision }),
+  busy: setBusy,
+  failed: (error) => useAi.setState({ error }),
+})
+
+let rule = ''
+useAi.subscribe((s) => {
+  const next = ruleOf(s)
+  const key = JSON.stringify(next)
+  if (key === rule) return
+  rule = key
+  send({ type: 'rule', rule: next })
+})
+
 function receive(report: Report) {
+  if (report.type === 'council') {
+    scheduler.ask(report.ask)
+    return
+  }
   if (report.type === 'world') {
     useSim.setState({ world: report.world })
     return
@@ -63,6 +92,7 @@ function receive(report: Report) {
   const s = useSim.getState()
   if (!s.world) return
   for (const e of report.events) s.events.push(e)
+  for (const e of report.entries) s.log.push(e)
   // fast-forward outruns the reader, so it raises no toasts
   const loud = s.rate > 20 ? [] : report.events.filter((e) => e.weight >= 3)
   const strike = loud.find((e) => e.type === 'nuclear_strike')
@@ -70,6 +100,7 @@ function receive(report: Report) {
     world: { ...s.world, ...report.state },
     fresh: report.events,
     trend: report.trend,
+    held: report.held,
     done: report.done,
     toasts: [...s.toasts, ...loud.map((event) => ({ id: ++toastId, event }))].slice(-3),
     sight: strike ? { kind: 'strike', id: strike.province } : s.sight,
@@ -80,12 +111,15 @@ export function startWorld(config: WorldConfig) {
   worker?.terminate()
   worker = new Worker(new URL('../worker/sim.ts', import.meta.url), { type: 'module' })
   worker.onmessage = (e: MessageEvent<Report>) => receive(e.data)
+  scheduler.clear()
   const rate = paces[0].rate
   useSim.setState({
     world: null,
     events: [],
     fresh: [],
     trend: [],
+    log: [],
+    held: false,
     rate,
     paused: false,
     done: false,
@@ -93,7 +127,10 @@ export function startWorld(config: WorldConfig) {
     province: -1,
     toasts: [],
   })
-  send({ type: 'start', config })
+  const next = ruleOf(useAi.getState())
+  rule = JSON.stringify(next)
+  // in-browser models answer one at a time, so their councils meet less often
+  send({ type: 'start', config: { ...config, councilYears: inBrowser(useAi.getState().rule) ? 10 : 5 }, rule: next })
   send({ type: 'pace', rate })
 }
 
