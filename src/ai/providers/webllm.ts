@@ -2,10 +2,10 @@ import type { MLCEngineInterface } from '@mlc-ai/web-llm'
 import type { Provider } from '../provider.ts'
 
 export const webllmModels = [
+  { id: 'Qwen3-1.7B-q4f16_1-MLC', label: 'Qwen 3 1.7B', size: '2.0 GB' },
   { id: 'Qwen2.5-1.5B-Instruct-q4f16_1-MLC', label: 'Qwen 2.5 1.5B', size: '1.6 GB' },
   { id: 'Qwen2.5-3B-Instruct-q4f16_1-MLC', label: 'Qwen 2.5 3B', size: '2.5 GB' },
   { id: 'Llama-3.2-3B-Instruct-q4f16_1-MLC', label: 'Llama 3.2 3B', size: '2.3 GB' },
-  { id: 'Qwen3-1.7B-q4f16_1-MLC', label: 'Qwen 3 1.7B', size: '2.0 GB' },
   { id: 'Qwen3-4B-q4f16_1-MLC', label: 'Qwen 3 4B', size: '3.4 GB' },
 ]
 
